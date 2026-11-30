@@ -450,6 +450,26 @@ class GeneratedModelRoundTripTest {
   }
 
   @Test
+  fun `InvalidOrganizationIdErrorBody round-trips through Jackson`() {
+    val json = "{\"code\": \"invalid_organization_id\", \"message\": \"sample\"}"
+    val parsed = mapper.readValue(json, InvalidOrganizationIdErrorBody::class.java)
+    val reserialized = mapper.writeValueAsString(parsed)
+    val tree1 = mapper.readTree(json)
+    val tree2 = mapper.readTree(reserialized)
+    assertEquals(tree1, tree2)
+  }
+
+  @Test
+  fun `InvalidOrganizationMembershipErrorBody round-trips through Jackson`() {
+    val json = "{\"code\": \"invalid_organization_membership\", \"message\": \"sample\"}"
+    val parsed = mapper.readValue(json, InvalidOrganizationMembershipErrorBody::class.java)
+    val reserialized = mapper.writeValueAsString(parsed)
+    val tree1 = mapper.readTree(json)
+    val tree2 = mapper.readTree(reserialized)
+    assertEquals(tree1, tree2)
+  }
+
+  @Test
   fun `EmailAlreadyInUseErrorBody round-trips through Jackson`() {
     val json = "{\"code\": \"email_already_in_use\", \"message\": \"sample\"}"
     val parsed = mapper.readValue(json, EmailAlreadyInUseErrorBody::class.java)
@@ -713,16 +733,6 @@ class GeneratedModelRoundTripTest {
   fun `InvalidLocaleErrorBody round-trips through Jackson`() {
     val json = "{\"code\": \"invalid_locale\", \"message\": \"sample\"}"
     val parsed = mapper.readValue(json, InvalidLocaleErrorBody::class.java)
-    val reserialized = mapper.writeValueAsString(parsed)
-    val tree1 = mapper.readTree(json)
-    val tree2 = mapper.readTree(reserialized)
-    assertEquals(tree1, tree2)
-  }
-
-  @Test
-  fun `InvalidOrganizationIdErrorBody round-trips through Jackson`() {
-    val json = "{\"code\": \"invalid_organization_id\", \"message\": \"sample\"}"
-    val parsed = mapper.readValue(json, InvalidOrganizationIdErrorBody::class.java)
     val reserialized = mapper.writeValueAsString(parsed)
     val tree1 = mapper.readTree(json)
     val tree2 = mapper.readTree(reserialized)
@@ -1103,6 +1113,16 @@ class GeneratedModelRoundTripTest {
   fun `RadarChallengeErrorBody round-trips through Jackson`() {
     val json = "{\"code\": \"radar_challenge\", \"message\": \"sample\"}"
     val parsed = mapper.readValue(json, RadarChallengeErrorBody::class.java)
+    val reserialized = mapper.writeValueAsString(parsed)
+    val tree1 = mapper.readTree(json)
+    val tree2 = mapper.readTree(reserialized)
+    assertEquals(tree1, tree2)
+  }
+
+  @Test
+  fun `RadarEmailChallengeErrorBody round-trips through Jackson`() {
+    val json = "{\"code\": \"radar_email_challenge\", \"message\": \"sample\"}"
+    val parsed = mapper.readValue(json, RadarEmailChallengeErrorBody::class.java)
     val reserialized = mapper.writeValueAsString(parsed)
     val tree1 = mapper.readTree(json)
     val tree2 = mapper.readTree(reserialized)

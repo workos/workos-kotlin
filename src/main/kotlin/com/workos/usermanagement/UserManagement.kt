@@ -1612,6 +1612,50 @@ class UserManagement(
     }
 
   /**
+   * Get a user by identity
+   *
+   * Get the user that holds an identity, by the identity's provider and its ID in that provider, as returned by [Get user identities](https://workos.com/docs/reference/authkit/identity/list).
+   *
+   * @param provider The OAuth provider of the identity, the same value you pass as `provider` to [Get authorization URL](https://workos.com/docs/reference/authkit/authentication/get-authorization-url) (case-insensitive).
+   * @param idpId The unique ID of the user in the external identity provider.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the User
+   */
+  @JvmOverloads
+  fun getIdentity(
+    provider: String,
+    idpId: String,
+    requestOptions: RequestOptions? = null
+  ): User {
+    val config =
+      RequestConfig(
+        method = "GET",
+        path = "/user_management/users/identities/${encodePathSegment(provider)}/${encodePathSegment(idpId)}",
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, User::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [getIdentity]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [getIdentity] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("getIdentitySuspend")
+  suspend fun getIdentitySuspend(
+    provider: String,
+    idpId: String,
+    requestOptions: RequestOptions? = null
+  ): User =
+    withContext(Dispatchers.IO) {
+      getIdentity(provider, idpId, requestOptions)
+    }
+
+  /**
    * Get a user
    *
    * Get the details of an existing user.
