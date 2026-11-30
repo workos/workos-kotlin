@@ -157,6 +157,13 @@ class AgentsTest : TestBase() {
   }
 
   @Test
+  fun `listRegistrations returns a typed response`() {
+    stubResponse("GET", "/agents/registrations", 200, "{\"data\": [], \"list_metadata\": {\"before\": null, \"after\": null}}")
+    val result = api().listRegistrations()
+    assertNotNull(result)
+  }
+
+  @Test
   fun `getRegistration returns a typed response`() {
     stubResponse(
       "GET",

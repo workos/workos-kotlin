@@ -519,6 +519,7 @@
     "src/main/kotlin/com/workos/models/InvalidMetadataErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidOneTimeCodeErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidOrganizationIdErrorBody.kt",
+    "src/main/kotlin/com/workos/models/InvalidOrganizationMembershipErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidPasswordHashErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidPendingAuthenticationTokenErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidProfileOAuthErrorBody.kt",
@@ -699,6 +700,7 @@
     "src/main/kotlin/com/workos/models/RadarDetectionStaleAccountDetails.kt",
     "src/main/kotlin/com/workos/models/RadarDetectionUnrecognizedDeviceDetails.kt",
     "src/main/kotlin/com/workos/models/RadarEmailChallengeCodeSessionAuthenticateRequest.kt",
+    "src/main/kotlin/com/workos/models/RadarEmailChallengeErrorBody.kt",
     "src/main/kotlin/com/workos/models/RadarListEntryAlreadyPresentResponse.kt",
     "src/main/kotlin/com/workos/models/RadarSignUpChallengeErrorBody.kt",
     "src/main/kotlin/com/workos/models/RadarSmsChallengeCodeSessionAuthenticateRequest.kt",
@@ -2311,6 +2313,14 @@
     "GET /directory_users/{id}": {
       "sdkMethod": "getUser",
       "service": "directorySync"
+    },
+    "GET /agents/registrations": {
+      "sdkMethod": "listRegistrations",
+      "service": "agents"
+    },
+    "GET /user_management/users/identities/{provider}/{idp_id}": {
+      "sdkMethod": "getIdentity",
+      "service": "userManagement"
     }
   }
 }

@@ -541,6 +541,69 @@ class Agents(
     }
 
   /**
+   * List agent registrations
+   *
+   * List the agent registrations in the environment of the API key used to authenticate the request, optionally filtered by organization or user.
+   *
+   * @param before An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `before="obj_123"` to fetch a new batch of objects before `"obj_123"`.
+   * @param after An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `after="obj_123"` to fetch a new batch of objects after `"obj_123"`.
+   * @param limit Upper limit on the number of objects to return, between `1` and `100`.
+   * @param order the order to return records in. See [PaginationOrder].
+   * @param userId Only return registrations whose agent identity is bound to this user.
+   * @param organizationId Only return registrations belonging to this organization.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return a [com.workos.common.http.Page] of results
+   */
+  @JvmOverloads
+  fun listRegistrations(
+    before: String? = null,
+    after: String? = null,
+    limit: Int? = null,
+    order: PaginationOrder? = null,
+    userId: String? = null,
+    organizationId: String? = null,
+    requestOptions: RequestOptions? = null
+  ): Page<AgentRegistration> {
+    val itemType = object : TypeReference<AgentRegistration>() {}
+    return workos.baseClient.requestPage(
+      method = "GET",
+      path = "/agents/registrations",
+      itemType = itemType,
+      requestOptions = requestOptions,
+      before = before,
+      after = after
+    ) {
+      limit?.let { add("limit" to it.toString()) }
+      order?.let { add("order" to it.value) }
+      addIfNotNull("user_id", userId)
+      addIfNotNull("organization_id", organizationId)
+    }
+  }
+
+  /**
+   * Coroutine-aware variant of [listRegistrations]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [listRegistrations] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("listRegistrationsSuspend")
+  suspend fun listRegistrationsSuspend(
+    before: String? = null,
+    after: String? = null,
+    limit: Int? = null,
+    order: PaginationOrder? = null,
+    userId: String? = null,
+    organizationId: String? = null,
+    requestOptions: RequestOptions? = null
+  ): Page<AgentRegistration> =
+    withContext(Dispatchers.IO) {
+      listRegistrations(before, after, limit, order, userId, organizationId, requestOptions)
+    }
+
+  /**
    * Get an agent registration
    *
    * Retrieve the details of an agent registration by ID. The registration is scoped to the environment of the API key used to authenticate the request.

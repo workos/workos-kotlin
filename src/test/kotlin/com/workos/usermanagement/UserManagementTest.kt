@@ -467,6 +467,24 @@ class UserManagementTest : TestBase() {
   }
 
   @Test
+  fun `getIdentity returns a typed response`() {
+    stubResponse(
+      "GET",
+      "/user_management/users/identities/sample-arg/sample-arg",
+      200,
+      "{\"object\": \"user\", \"id\": \"sample\", \"first_name\": null, \"last_name\": null, \"profile_picture_url\": null, \"email\": " +
+        "\"sample\", \"email_verified\": false, \"external_id\": null, \"last_sign_in_at\": null, \"created_at\": " +
+        "\"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+    )
+    val result = api().getIdentity("sample-arg", "sample-arg")
+    assertNotNull(result)
+    assertEquals("user", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.email)
+    assertEquals(false, result.emailVerified)
+  }
+
+  @Test
   fun `get returns a typed response`() {
     stubResponse(
       "GET",
