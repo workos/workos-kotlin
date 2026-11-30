@@ -165,11 +165,10 @@ open class BaseClient(
         config.requestOptions?.idempotencyKey == null &&
         maxRetries > 0
 
-    // Compute the retry seed once. For large bodies this avoids re-running
-    // Jackson serialization on every retry attempt.
+    // Give each request its own key and reuse it for every retry attempt.
     val effectiveIdempotencyKey =
       config.requestOptions?.idempotencyKey
-        ?: if (needsAutoIdempotency) retryPolicy.generateIdempotencyKey(buildRetrySeed(config)) else null
+        ?: if (needsAutoIdempotency) retryPolicy.generateIdempotencyKey() else null
 
     // Build the per-request OkHttpClient once. The per-request timeout doesn't
     // change between retries, so there's no reason to rebuild via newBuilder()
@@ -400,23 +399,6 @@ open class BaseClient(
   }
 
   private fun urlEncode(value: String): String = java.net.URLEncoder.encode(value, Charsets.UTF_8)
-
-  private fun buildRetrySeed(config: RequestConfig): String {
-    val querySeed = config.queryParams.joinToString("&") { (key, value) -> "$key=$value" }
-    val formSeed =
-      config.formBody
-        ?.entries
-        ?.joinToString("&") { (key, value) -> "$key=$value" }
-        .orEmpty()
-    val bodySeed =
-      when (val body = config.body) {
-        null -> ""
-        is String -> body
-        is ByteArray -> body.decodeToString()
-        else -> objectMapper.writeValueAsString(body)
-      }
-    return "${config.method.uppercase()}|${config.path}|$querySeed|$formSeed|$bodySeed"
-  }
 
   private fun coerceDelay(
     delayMs: Long,
