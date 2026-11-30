@@ -45,6 +45,7 @@ class Connect(
    * @param externalAuthId Identifier provided when AuthKit redirected to your login page.
    * @param user The user to create or update in AuthKit.
    * @param userConsentOptions Array of [User Consent Options](https://workos.com/docs/reference/workos-connect/standalone/user-consent-options) to store with the session.
+   * @param organizationId The ID of the organization to bind the authorization to. The user must be an active member of it, and the organization picker is not shown.
    * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
    *
    * @return the ExternalAuthCompleteResponse
@@ -54,13 +55,15 @@ class Connect(
     externalAuthId: String,
     user: UserObject,
     userConsentOptions: List<UserConsentOption>? = null,
-    requestOptions: RequestOptions? = null
+    requestOptions: RequestOptions? = null,
+    organizationId: String? = null
   ): ExternalAuthCompleteResponse {
     val body =
       bodyOf(
         "external_auth_id" to externalAuthId,
         "user" to user,
-        "user_consent_options" to userConsentOptions
+        "user_consent_options" to userConsentOptions,
+        "organization_id" to organizationId
       )
     val config =
       RequestConfig(
@@ -85,10 +88,11 @@ class Connect(
     externalAuthId: String,
     user: UserObject,
     userConsentOptions: List<UserConsentOption>? = null,
-    requestOptions: RequestOptions? = null
+    requestOptions: RequestOptions? = null,
+    organizationId: String? = null
   ): ExternalAuthCompleteResponse =
     withContext(Dispatchers.IO) {
-      completeOAuth2(externalAuthId, user, userConsentOptions, requestOptions)
+      completeOAuth2(externalAuthId, user, userConsentOptions, requestOptions, organizationId)
     }
 
   /**
