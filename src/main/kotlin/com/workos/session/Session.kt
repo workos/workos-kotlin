@@ -9,6 +9,7 @@ import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder
 import com.nimbusds.jose.proc.JWSVerificationKeySelector
 import com.nimbusds.jose.proc.SecurityContext
+import com.nimbusds.jose.util.JSONObjectUtils
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import com.nimbusds.jwt.proc.DefaultJWTProcessor
@@ -164,6 +165,11 @@ sealed class RefreshSessionResult {
  * [authenticate] to validate the cookie and decode claims; [refresh] to
  * exchange the embedded refresh token for a new sealed session;
  * [getLogoutUrl] to derive the logout URL.
+ *
+ * [authenticate] accepts an access token that is signed with RS256 or ES256.
+ * The algorithm must agree with the type of the JWKS key that the `kid` of
+ * the token names. All other algorithms give
+ * [AuthenticateSessionFailureReason.INVALID_JWT].
  *
  * Pass [issuers] to additionally require the access token's `iss` claim to
  * match one of the given values. When null (the default) the issuer is not
@@ -435,8 +441,24 @@ internal fun unsealSessionData(
   return mapper.readValue(json, SessionCookieData::class.java)
 }
 
-/** Tiny wrapper around Nimbus JOSE + cached JWKS per WorkOS client. */
+/**
+ * Tiny wrapper around Nimbus JOSE + cached JWKS per WorkOS client.
+ *
+ * Nimbus fetches and parses the JWKS. The generated `JwksResponse` model is
+ * not in this path. Nimbus ignores an entry that has an unknown `kty`, but it
+ * rejects the full key set when an entry with a known `kty` is malformed.
+ *
+ * Nimbus selects the key by the `kid` and the algorithm of the token. The key
+ * verifies the token only when it agrees with that algorithm: an RSA key for
+ * RS256, and an EC key on the P-256 curve for ES256. If the key has an `alg`
+ * member, it must be equal to that algorithm. If the key has a `use` member,
+ * it must be `sig`.
+ */
 internal object Jwks {
+  // The signature algorithms that an access token can use. This list is fixed.
+  // Do not read it from the token header, from the JWKS, or from the caller.
+  private val ALLOWED_JWS_ALGORITHMS: Set<JWSAlgorithm> = setOf(JWSAlgorithm.RS256, JWSAlgorithm.ES256)
+
   private val caches = ConcurrentHashMap<String, DefaultJWTProcessor<SecurityContext>>()
 
   fun isValidJwt(
@@ -450,11 +472,13 @@ internal object Jwks {
         val url = URL("${workos.apiBaseUrl.trimEnd('/')}/sso/jwks/$clientId")
         val jwkSource = JWKSourceBuilder.create<SecurityContext>(url).build()
         DefaultJWTProcessor<SecurityContext>().apply {
-          jwsKeySelector = JWSVerificationKeySelector(JWSAlgorithm.RS256, jwkSource)
+          jwsKeySelector = JWSVerificationKeySelector(ALLOWED_JWS_ALGORITHMS, jwkSource)
         }
       }
     return try {
-      val claims = processor.process(SignedJWT.parse(accessToken), null)
+      val jwt = SignedJWT.parse(accessToken)
+      if (hasCritHeader(jwt)) return false
+      val claims = processor.process(jwt, null)
       if (!isUserAccessToken(claims)) return false
       if (issuers == null) return true
       val iss = claims.issuer
@@ -463,6 +487,12 @@ internal object Jwks {
       false
     }
   }
+
+  // RFC 7515 section 4.1.11: a recipient must reject a token when it does not
+  // understand a header extension that `crit` names. This SDK understands no
+  // extension, thus a token that has a `crit` header member is not valid.
+  private fun hasCritHeader(jwt: SignedJWT): Boolean =
+    JSONObjectUtils.parse(jwt.header.parsedBase64URL.decodeToString()).containsKey("crit")
 
   // Other token types signed by the same environment key (agent and widget
   // tokens) must not authenticate a session cookie.
