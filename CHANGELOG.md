@@ -1,5 +1,30 @@
 # Changelog
 
+## [7.8.0](https://github.com/workos/workos-kotlin/compare/v7.7.0...v7.8.0) (2026-12-03)
+
+
+### Features
+
+* **agents:** Add endpoint `GET /agents/registrations` ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
+* **agents:** Change agents API surface ([#468](https://github.com/workos/workos-kotlin/issues/468)) ([f6073cc](https://github.com/workos/workos-kotlin/commit/f6073cc00665492ab99c81838d57951b0d315f74))
+* **connect:** Add Connect API surface ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
+* **directory_sync:** Change directory sync API surface ([#468](https://github.com/workos/workos-kotlin/issues/468)) ([f6073cc](https://github.com/workos/workos-kotlin/commit/f6073cc00665492ab99c81838d57951b0d315f74))
+* **organizations:** Add organization API surface ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
+* **sso:** Add SSO API surface ([#468](https://github.com/workos/workos-kotlin/issues/468)) ([f6073cc](https://github.com/workos/workos-kotlin/commit/f6073cc00665492ab99c81838d57951b0d315f74))
+* **user_management:** Add user management API surface ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
+* **webhooks:** Add webhook API surface ([#468](https://github.com/workos/workos-kotlin/issues/468)) ([f6073cc](https://github.com/workos/workos-kotlin/commit/f6073cc00665492ab99c81838d57951b0d315f74))
+
+
+### Bug Fixes
+
+* **connect:** Change errors for endpoint `POST /authkit/oauth2/complete` ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
+* **deps:** update minor and patch updates ([#465](https://github.com/workos/workos-kotlin/issues/465)) ([cab185a](https://github.com/workos/workos-kotlin/commit/cab185ac6af118926e79a8acffde520260b5e944))
+* **events:** Updated model `EventSchema` ([#468](https://github.com/workos/workos-kotlin/issues/468)) ([f6073cc](https://github.com/workos/workos-kotlin/commit/f6073cc00665492ab99c81838d57951b0d315f74))
+* generate idempotency keys per request ([#469](https://github.com/workos/workos-kotlin/issues/469)) ([05d62eb](https://github.com/workos/workos-kotlin/commit/05d62ebb8a18f5c954690d7f3f3db123e1364d4f))
+* respect per-request timeout when retrying ([#470](https://github.com/workos/workos-kotlin/issues/470)) ([1ae326b](https://github.com/workos/workos-kotlin/commit/1ae326bb6b40a77f63296fa80440a11baa0c254b))
+* **session:** accept ES256 access tokens and ignore unknown JWKS keys ([#472](https://github.com/workos/workos-kotlin/issues/472)) ([fe4fdc0](https://github.com/workos/workos-kotlin/commit/fe4fdc0836d990200559f2a80a5866646b6376fa))
+* **user_management:** Change errors for endpoint `POST /user_management/authenticate` ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
+
 ## [7.7.0](https://github.com/workos/workos-kotlin/compare/v7.6.0...v7.7.0) (2026-11-13)
 
 ### Bug Fixes
