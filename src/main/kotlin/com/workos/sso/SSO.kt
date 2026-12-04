@@ -4,6 +4,7 @@ package com.workos.sso
 
 import com.fasterxml.jackson.core.type.TypeReference
 import com.workos.WorkOS
+import com.workos.clientSecret
 import com.workos.common.http.Page
 import com.workos.common.http.PatchField
 import com.workos.common.http.RequestConfig
@@ -883,7 +884,7 @@ class SSO(
         "organization_id" to organizationId,
         "grant_type" to "authorization_code",
         "client_id" to workos.clientId,
-        "client_secret" to workos.apiKey
+        "client_secret" to workos.clientSecret("getProfileAndToken")
       )
     val config =
       RequestConfig(

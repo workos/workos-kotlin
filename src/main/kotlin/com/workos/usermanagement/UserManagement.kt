@@ -4,6 +4,7 @@ package com.workos.usermanagement
 
 import com.fasterxml.jackson.core.type.TypeReference
 import com.workos.WorkOS
+import com.workos.clientSecret
 import com.workos.common.http.Page
 import com.workos.common.http.RequestConfig
 import com.workos.common.http.RequestOptions
@@ -91,6 +92,7 @@ class UserManagement(
   internal val workos: WorkOS
 ) {
   private fun authenticate(
+    caller: String,
     grantType: String,
     requestOptions: RequestOptions?,
     vararg entries: Pair<String, Any?>
@@ -100,7 +102,7 @@ class UserManagement(
         *entries,
         "grant_type" to grantType,
         "client_id" to workos.clientId,
-        "client_secret" to workos.apiKey
+        "client_secret" to workos.clientSecret(caller)
       )
     val config =
       RequestConfig(
@@ -180,6 +182,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithPassword",
       grantType = "password",
       requestOptions = requestOptions,
       "email" to email,
@@ -251,6 +254,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithCode",
       grantType = "authorization_code",
       requestOptions = requestOptions,
       "code" to code,
@@ -306,6 +310,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithRefreshToken",
       grantType = "refresh_token",
       requestOptions = requestOptions,
       "refresh_token" to refreshToken,
@@ -361,6 +366,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithMagicAuth",
       grantType = "urn:workos:oauth:grant-type:magic-auth:code",
       requestOptions = requestOptions,
       "code" to code,
@@ -416,6 +422,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithEmailVerification",
       grantType = "urn:workos:oauth:grant-type:email-verification:code",
       requestOptions = requestOptions,
       "code" to code,
@@ -469,6 +476,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithTotp",
       grantType = "urn:workos:oauth:grant-type:mfa-totp",
       requestOptions = requestOptions,
       "code" to code,
@@ -522,6 +530,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithOrganizationSelection",
       grantType = "urn:workos:oauth:grant-type:organization-selection",
       requestOptions = requestOptions,
       "pending_authentication_token" to pendingAuthenticationToken,
@@ -632,6 +641,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithRadarEmailChallenge",
       grantType = "urn:workos:oauth:grant-type:radar-email-challenge:code",
       requestOptions = requestOptions,
       "code" to code,
@@ -697,6 +707,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithRadarSmsChallenge",
       grantType = "urn:workos:oauth:grant-type:radar-sms-challenge:code",
       requestOptions = requestOptions,
       "code" to code,

@@ -147,6 +147,30 @@ class ClientSecretTest : TestBase() {
   }
 
   @Test
+  fun `the generated sign-in methods refuse a workload identity client before anything is sent`() {
+    stubAuthenticate()
+    val workos = workloadIdentityClient()
+
+    val error =
+      assertThrows(IllegalStateException::class.java) {
+        workos.userManagement.authenticateWithPassword(email = "u@e.com", password = "pw")
+      }
+
+    assertEquals(refusal("authenticateWithPassword"), error.message)
+    assertNothingWasSent()
+  }
+
+  @Test
+  fun `the SSO token exchange refuses a workload identity client before anything is sent`() {
+    val workos = workloadIdentityClient()
+
+    val error = assertThrows(IllegalStateException::class.java) { workos.sso.getProfileAndToken(code = "code_123") }
+
+    assertEquals(refusal("getProfileAndToken"), error.message)
+    assertNothingWasSent()
+  }
+
+  @Test
   fun `session refresh is refused for a workload identity client before anything is sent`() {
     val workos = workloadIdentityClient()
 
