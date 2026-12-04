@@ -12,6 +12,7 @@ import com.nimbusds.jose.proc.SecurityContext
 import com.nimbusds.jose.util.JSONObjectUtils
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
+import com.nimbusds.jwt.proc.DefaultJWTClaimsVerifier
 import com.nimbusds.jwt.proc.DefaultJWTProcessor
 import com.workos.WorkOS
 import com.workos.common.json.ObjectMapperFactory
@@ -473,12 +474,17 @@ internal object Jwks {
         val jwkSource = JWKSourceBuilder.create<SecurityContext>(url).build()
         DefaultJWTProcessor<SecurityContext>().apply {
           jwsKeySelector = JWSVerificationKeySelector(ALLOWED_JWS_ALGORITHMS, jwkSource)
+          // The default verifier of Nimbus checks `exp` only when the token has it.
+          // This verifier also rejects a token that has no `exp` member.
+          jwtClaimsSetVerifier = DefaultJWTClaimsVerifier(null, setOf("exp"))
         }
       }
     return try {
       val jwt = SignedJWT.parse(accessToken)
       if (hasCritHeader(jwt)) return false
       val claims = processor.process(jwt, null)
+      // The verifier accepts an `exp` member that is null. Reject that token.
+      if (claims.expirationTime == null) return false
       if (!isUserAccessToken(claims)) return false
       if (issuers == null) return true
       val iss = claims.issuer
