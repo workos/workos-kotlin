@@ -22,6 +22,10 @@ data class ApplicationTokenExchangeFailedData(
   @JsonProperty("error")
   val error: ApplicationTokenExchangeFailedDataError,
 
+  /** The email address the presented token names. WorkOS has not verified it, and it is `null` when the token could not be read or names no email address. */
+  @JsonProperty("unverified_email")
+  val unverifiedEmail: String? = null,
+
   /** The domain of the email address the presented token names. WorkOS has not verified the domain, and it is `null` when the token could not be read or names no email address. */
   @JsonProperty("unverified_email_domain")
   val unverifiedEmailDomain: String? = null,
