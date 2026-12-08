@@ -146,7 +146,8 @@ class WorkloadIdentityCredentials internal constructor(
    *   for it. The audience that the identity token must have comes from it. See [audience].
    * @param tokenUrl the token exchange endpoint. Optional: when it is not set, or is empty, it is
    *   `https://signin.workos.com/oauth2/token`, which serves every environment. No environment variable is read
-   *   for it. A value that you set must be an absolute `https` URL: the exchange sends the workload's identity
+   *   for it. A value of only whitespace is a value that you set, and it is refused: the default does not replace
+   *   it. A value that you set must be an absolute `https` URL: the exchange sends the workload's identity
    *   token and receives the access token. An `http` URL is refused, also for `localhost` and loopback addresses.
    *   A URL that carries a user name or a password is refused too.
    * @param environmentId the WorkOS environment ID. Optional, and set only here: no environment variable is read
@@ -203,10 +204,11 @@ class WorkloadIdentityCredentials internal constructor(
 
   /**
    * The token exchange endpoint, an absolute `https` URL with no user name and no password. It is
-   * `https://signin.workos.com/oauth2/token` when none was set.
+   * `https://signin.workos.com/oauth2/token` when none was set. Only `null` and an empty string count as not
+   * set: a value of only whitespace goes to the `https` check, which refuses it.
    */
   @JvmField
-  val tokenUrl: String = tokenUrl?.takeIf { it.isNotBlank() } ?: DEFAULT_TOKEN_URL
+  val tokenUrl: String = tokenUrl?.takeIf { it.isNotEmpty() } ?: DEFAULT_TOKEN_URL
 
   /**
    * The WorkOS environment ID, or `null` when none is set. When set, it is sent as the `x-url-environment-id`

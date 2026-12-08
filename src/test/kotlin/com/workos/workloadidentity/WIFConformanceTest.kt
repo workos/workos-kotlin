@@ -1368,6 +1368,13 @@ class WIFConformanceTest {
   }
 
   @Test
+  fun `a token URL of only whitespace is rejected and the default does not replace it`() {
+    // Only null and an empty string count as not set. A value of only whitespace is a value that the caller set,
+    // such as a template that gave no URL.
+    listOf(" ", "  ", "\t", " \n").forEach { assertTokenUrlRejected(it) }
+  }
+
+  @Test
   fun `a token URL with no host or no scheme or another scheme is rejected`() {
     listOf(
       // No host.
