@@ -7,7 +7,7 @@ import com.workos.types.AgentBlueprintInvocableAsInstanceTypes
 
 /** How sessions may be minted from this blueprint. */
 data class AgentBlueprintInvocableAs(
-  /** Instance types that may be minted from this blueprint: `delegated` and/or `autonomous`. */
+  /** Instance types that may be minted from this blueprint: any of `delegated`, `autonomous`, and `anonymous`. */
   @JsonProperty("instance_types")
   val instanceTypes: List<AgentBlueprintInvocableAsInstanceTypes>
 )

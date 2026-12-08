@@ -10,7 +10,7 @@ import com.workos.common.http.bodyOf
 import com.workos.models.AuthenticateResponse
 import com.workos.models.DeviceAuthorizationResponse
 import com.workos.models.JwksResponse
-import com.workos.models.SSOTokenResponse
+import com.workos.models.SsoTokenResponse
 import com.workos.pkce.PKCE
 import com.workos.pkce.pkce
 import com.workos.sso.SSOAuthorizationUrlOptions
@@ -104,7 +104,7 @@ class PublicClient private constructor(
     code: String,
     codeVerifier: String,
     requestOptions: RequestOptions? = null
-  ): SSOTokenResponse = workos.sso.getProfileAndTokenWithPKCE(code, codeVerifier, requestOptions)
+  ): SsoTokenResponse = workos.sso.getProfileAndTokenWithPKCE(code, codeVerifier, requestOptions)
 
   /** Begin a device-authorization grant (returns the user code + verification URIs). */
   @JvmOverloads

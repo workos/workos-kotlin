@@ -12,7 +12,7 @@ enum class InviteItContactIntents(
 ) {
   @JsonEnumDefaultValue
   Unknown("unknown"),
-  SSO("sso"),
+  Sso("sso"),
   DirectorySync("directory_sync"),
   LogStreams("log_streams"),
   DomainVerification("domain_verification"),

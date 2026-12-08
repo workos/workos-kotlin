@@ -20,5 +20,5 @@ enum class UserSessionsAuthMethod(
   OAuth("oauth"),
   Passkey("passkey"),
   Password("password"),
-  SSO("sso")
+  Sso("sso")
 }

@@ -293,6 +293,33 @@ class PipesTest : TestBase() {
   }
 
   @Test
+  fun `listOrganizationDataIntegrationConfigurations returns a typed response`() {
+    stubResponse("GET", "/organizations/sample-arg/data_integration_configurations", 200, "{\"object\": \"list\", \"data\": []}")
+    val result = api().listOrganizationDataIntegrationConfigurations("sample-arg")
+    assertNotNull(result)
+    assertEquals("list", result.objectType)
+  }
+
+  @Test
+  fun `updateOrganizationDataIntegrationConfiguration returns a typed response`() {
+    stubResponse(
+      "PUT",
+      "/organizations/sample-arg/data_integration_configurations/sample-arg",
+      200,
+      "{\"object\": \"data_integration_configuration\", \"id\": \"sample\", \"organization_id\": \"sample\", \"slug\": \"sample\", " +
+        "\"name\": \"sample\", \"enabled\": false, \"scopes\": null, \"config\": {}, \"created_at\": \"sample\", \"updated_at\": " +
+        "\"sample\"}"
+    )
+    val result = api().updateOrganizationDataIntegrationConfiguration("sample-arg", "sample-arg")
+    assertNotNull(result)
+    assertEquals("data_integration_configuration", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.organizationId)
+    assertEquals("sample", result.slug)
+    assertEquals("sample", result.name)
+  }
+
+  @Test
   fun `getOrganizationConnectedAccount returns a typed response`() {
     stubResponse(
       "GET",

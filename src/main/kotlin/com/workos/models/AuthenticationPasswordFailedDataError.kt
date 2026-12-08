@@ -2,5 +2,5 @@
 
 package com.workos.models
 
-/** Alias for [AuthenticationMFAFailedDataError]. */
-typealias AuthenticationPasswordFailedDataError = AuthenticationMFAFailedDataError
+/** Alias for [AuthenticationMfaFailedDataError]. */
+typealias AuthenticationPasswordFailedDataError = AuthenticationMfaFailedDataError

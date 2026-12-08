@@ -12,7 +12,7 @@ enum class RadarListType(
 ) {
   @JsonEnumDefaultValue
   Unknown("unknown"),
-  IpAddress("ip_address"),
+  IPAddress("ip_address"),
   Domain("domain"),
   Email("email"),
   Device("device"),

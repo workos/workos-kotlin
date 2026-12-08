@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 import java.net.URL
 
 class SSOAuthUrlsTest : TestBase() {
-  private fun api() = SSO(createWorkOSClient())
+  private fun api() = Sso(createWorkOSClient())
 
   @Test
   fun `getAuthorizationUrl builds the expected path and encodes params`() {

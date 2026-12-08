@@ -40,5 +40,13 @@ data class AgentRegistrationClaimCompletedData(
 
   /** The ID of the organization the registration belongs to. */
   @JsonProperty("organization_id")
-  val organizationId: String? = null
+  val organizationId: String? = null,
+
+  /** The ID of the agent identity the registration belongs to after the claim. */
+  @JsonProperty("agent_identity_id")
+  val agentIdentityId: String? = null,
+
+  /** Whether this claim merged the registration's agent identity into an existing identity that already owned the claim email. When `true`, an `agent.identity.merged` event is also emitted. */
+  @JsonProperty("agent_identity_merged")
+  val agentIdentityMerged: Boolean? = null
 )

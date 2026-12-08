@@ -28,8 +28,10 @@ import com.workos.models.AgentToken
 import com.workos.models.AgentTokenValidation
 import com.workos.models.ClaimViewResponse
 import com.workos.types.AgentAdminValidateCredentialRequestType
+import com.workos.types.AgentBlueprintAllowedAuthMethods
 import com.workos.types.AgentBlueprintsTokenMintTokenRequestType
 import com.workos.types.PaginationOrder
+import com.workos.types.ProtectedResourcePermissionKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -103,7 +105,9 @@ class Agents(
    *
    * @param name Human-readable name of the agent blueprint.
    * @param description Human-readable description of the agent blueprint.
-   * @param permissions Permission slugs forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment.
+   * @param permissionsEnforcement How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. Defaults to `rbac`. `static` is only available to teams in the protected resources beta.
+   * @param allowedAuthMethods Authorization methods that may mint grants or sessions for this blueprint, within what the environment allows: `api_key`, `mcp`, `ema`, and `agent_registration`. Defaults to `api_key`, `mcp` and `ema`. An empty list allows none.
+   * @param permissions Permissions forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment and may appear once.
    * @param invocableBy Who may mint sessions from this blueprint.
    * @param invocableAs How sessions may be minted from this blueprint.
    * @param sessionSettings Token and session lifetimes for sessions minted from this blueprint.
@@ -115,16 +119,20 @@ class Agents(
   fun createBlueprint(
     name: String,
     description: String? = null,
-    permissions: List<String>? = null,
+    permissions: List<Any>? = null,
     invocableBy: AgentBlueprintsCreateRequestInvocableBy? = null,
     sessionSettings: AgentBlueprintsCreateRequestSessionSetting? = null,
     requestOptions: RequestOptions? = null,
+    permissionsEnforcement: ProtectedResourcePermissionKind? = null,
+    allowedAuthMethods: List<AgentBlueprintAllowedAuthMethods>? = null,
     invocableAs: AgentBlueprintsCreateRequestInvocableAs? = null
   ): AgentBlueprint {
     val body =
       bodyOf(
         "name" to name,
         "description" to description,
+        "permissions_enforcement" to permissionsEnforcement,
+        "allowed_auth_methods" to allowedAuthMethods,
         "permissions" to permissions,
         "invocable_by" to invocableBy,
         "invocable_as" to invocableAs,
@@ -152,14 +160,26 @@ class Agents(
   suspend fun createBlueprintSuspend(
     name: String,
     description: String? = null,
-    permissions: List<String>? = null,
+    permissions: List<Any>? = null,
     invocableBy: AgentBlueprintsCreateRequestInvocableBy? = null,
     sessionSettings: AgentBlueprintsCreateRequestSessionSetting? = null,
     requestOptions: RequestOptions? = null,
+    permissionsEnforcement: ProtectedResourcePermissionKind? = null,
+    allowedAuthMethods: List<AgentBlueprintAllowedAuthMethods>? = null,
     invocableAs: AgentBlueprintsCreateRequestInvocableAs? = null
   ): AgentBlueprint =
     withContext(Dispatchers.IO) {
-      createBlueprint(name, description, permissions, invocableBy, sessionSettings, requestOptions, invocableAs)
+      createBlueprint(
+        name,
+        description,
+        permissions,
+        invocableBy,
+        sessionSettings,
+        requestOptions,
+        permissionsEnforcement,
+        allowedAuthMethods,
+        invocableAs
+      )
     }
 
   /**
@@ -211,7 +231,10 @@ class Agents(
    * @param agentBlueprintId The unique ID of the agent blueprint.
    * @param name Human-readable name of the agent blueprint.
    * @param description Human-readable description of the agent blueprint. Pass `null` to clear it.
-   * @param permissions Permission slugs forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment.
+   * @param permissionsEnforcement How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. `static` is only available to teams in the protected resources beta.
+   * @param allowedAuthMethods Authorization methods that may mint grants or sessions for this blueprint. Removing a method refuses new grants and sessions through it at once; grants already issued through it stay live unless `revoke_existing_grants` is `true`.
+   * @param revokeExistingGrants When `true`, revokes the live grants of this blueprint's agents that were issued through an authorization method the blueprint no longer allows after this update. Defaults to `false`.
+   * @param permissions Permissions forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment and may appear once.
    * @param invocableBy Who may mint sessions from this blueprint. Omitted lists are left unchanged.
    * @param invocableAs How sessions may be minted from this blueprint. Omitted lists are left unchanged.
    * @param sessionSettings Token and session lifetimes for sessions minted from this blueprint. Omitted fields are left unchanged.
@@ -224,16 +247,22 @@ class Agents(
     agentBlueprintId: String,
     name: PatchField<String> = PatchField.Absent,
     description: PatchField<String?> = PatchField.Absent,
-    permissions: PatchField<List<String>> = PatchField.Absent,
+    permissions: PatchField<List<Any>> = PatchField.Absent,
     invocableBy: PatchField<AgentBlueprintsUpdateRequestInvocableBy> = PatchField.Absent,
     sessionSettings: PatchField<AgentBlueprintsUpdateRequestSessionSetting> = PatchField.Absent,
     requestOptions: RequestOptions? = null,
+    permissionsEnforcement: PatchField<ProtectedResourcePermissionKind> = PatchField.Absent,
+    allowedAuthMethods: PatchField<List<AgentBlueprintAllowedAuthMethods>> = PatchField.Absent,
+    revokeExistingGrants: PatchField<Boolean> = PatchField.Absent,
     invocableAs: PatchField<AgentBlueprintsUpdateRequestInvocableAs> = PatchField.Absent
   ): AgentBlueprint {
     val body =
       patchBodyOf(
         "name" to name,
         "description" to description,
+        "permissions_enforcement" to permissionsEnforcement,
+        "allowed_auth_methods" to allowedAuthMethods,
+        "revoke_existing_grants" to revokeExistingGrants,
         "permissions" to permissions,
         "invocable_by" to invocableBy,
         "invocable_as" to invocableAs,
@@ -262,14 +291,29 @@ class Agents(
     agentBlueprintId: String,
     name: PatchField<String> = PatchField.Absent,
     description: PatchField<String?> = PatchField.Absent,
-    permissions: PatchField<List<String>> = PatchField.Absent,
+    permissions: PatchField<List<Any>> = PatchField.Absent,
     invocableBy: PatchField<AgentBlueprintsUpdateRequestInvocableBy> = PatchField.Absent,
     sessionSettings: PatchField<AgentBlueprintsUpdateRequestSessionSetting> = PatchField.Absent,
     requestOptions: RequestOptions? = null,
+    permissionsEnforcement: PatchField<ProtectedResourcePermissionKind> = PatchField.Absent,
+    allowedAuthMethods: PatchField<List<AgentBlueprintAllowedAuthMethods>> = PatchField.Absent,
+    revokeExistingGrants: PatchField<Boolean> = PatchField.Absent,
     invocableAs: PatchField<AgentBlueprintsUpdateRequestInvocableAs> = PatchField.Absent
   ): AgentBlueprint =
     withContext(Dispatchers.IO) {
-      updateBlueprint(agentBlueprintId, name, description, permissions, invocableBy, sessionSettings, requestOptions, invocableAs)
+      updateBlueprint(
+        agentBlueprintId,
+        name,
+        description,
+        permissions,
+        invocableBy,
+        sessionSettings,
+        requestOptions,
+        permissionsEnforcement,
+        allowedAuthMethods,
+        revokeExistingGrants,
+        invocableAs
+      )
     }
 
   /**
@@ -538,6 +582,69 @@ class Agents(
   ): AgentCredentialValidation =
     withContext(Dispatchers.IO) {
       createValidate(type, credential, audience, requestOptions)
+    }
+
+  /**
+   * List agent registrations
+   *
+   * List the agent registrations in the environment of the API key used to authenticate the request, optionally filtered by organization or user.
+   *
+   * @param before An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `before="obj_123"` to fetch a new batch of objects before `"obj_123"`.
+   * @param after An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `after="obj_123"` to fetch a new batch of objects after `"obj_123"`.
+   * @param limit Upper limit on the number of objects to return, between `1` and `100`.
+   * @param order the order to return records in. See [PaginationOrder].
+   * @param userId Only return registrations whose agent identity is bound to this user.
+   * @param organizationId Only return registrations belonging to this organization.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return a [com.workos.common.http.Page] of results
+   */
+  @JvmOverloads
+  fun listRegistrations(
+    before: String? = null,
+    after: String? = null,
+    limit: Int? = null,
+    order: PaginationOrder? = null,
+    userId: String? = null,
+    organizationId: String? = null,
+    requestOptions: RequestOptions? = null
+  ): Page<AgentRegistration> {
+    val itemType = object : TypeReference<AgentRegistration>() {}
+    return workos.baseClient.requestPage(
+      method = "GET",
+      path = "/agents/registrations",
+      itemType = itemType,
+      requestOptions = requestOptions,
+      before = before,
+      after = after
+    ) {
+      limit?.let { add("limit" to it.toString()) }
+      order?.let { add("order" to it.value) }
+      addIfNotNull("user_id", userId)
+      addIfNotNull("organization_id", organizationId)
+    }
+  }
+
+  /**
+   * Coroutine-aware variant of [listRegistrations]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [listRegistrations] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("listRegistrationsSuspend")
+  suspend fun listRegistrationsSuspend(
+    before: String? = null,
+    after: String? = null,
+    limit: Int? = null,
+    order: PaginationOrder? = null,
+    userId: String? = null,
+    organizationId: String? = null,
+    requestOptions: RequestOptions? = null
+  ): Page<AgentRegistration> =
+    withContext(Dispatchers.IO) {
+      listRegistrations(before, after, limit, order, userId, organizationId, requestOptions)
     }
 
   /**

@@ -4,14 +4,21 @@ package com.workos.common.http
 import com.github.tomakehurst.wiremock.client.WireMock
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
+import com.github.tomakehurst.wiremock.client.WireMock.get
+import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.post
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension
+import com.github.tomakehurst.wiremock.stubbing.Scenario
+import com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED
 import com.workos.WorkOS
+import com.workos.common.exceptions.RateLimitException
 import okhttp3.OkHttpClient
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import java.util.concurrent.TimeUnit
@@ -58,7 +65,7 @@ class RequestOptionsTest {
       post(urlPathEqualTo("/things"))
         .willReturn(aResponse().withStatus(200).withBody("{\"id\": \"t_2\"}"))
     )
-    val workos = buildClient()
+    val workos = buildClient(retryConfig = RetryConfig(maxRetries = 1))
     val options = RequestOptions.builder().idempotencyKey("my-key").build()
     workos.baseClient.request(
       RequestConfig("POST", "/things", body = mapOf("name" to "thing"), requestOptions = options),
@@ -104,20 +111,37 @@ class RequestOptionsTest {
   }
 
   @Test
-  fun `auto-generated idempotency key is added when retries are enabled`() {
+  fun `auto-generated idempotency keys are distinct per request and stable across retries`() {
+    val scenario = "retry first request"
     wireMockRule.stubFor(
       post(urlPathEqualTo("/things"))
+        .inScenario(scenario)
+        .whenScenarioStateIs(Scenario.STARTED)
+        .willReturn(aResponse().withStatus(503))
+        .willSetStateTo("available")
+    )
+    wireMockRule.stubFor(
+      post(urlPathEqualTo("/things"))
+        .inScenario(scenario)
+        .whenScenarioStateIs("available")
         .willReturn(aResponse().withStatus(200).withBody("{\"id\": \"t_5\"}"))
     )
     val workos = buildClient(retryConfig = RetryConfig(maxRetries = 2, baseDelayMs = 1, maxDelayMs = 1, jitter = 0.0))
-    workos.baseClient.request(
-      RequestConfig("POST", "/things", body = emptyMap<String, Any>()),
-      Thing::class.java
-    )
-    wireMockRule.verify(
-      postRequestedFor(urlPathEqualTo("/things"))
-        .withHeader("Idempotency-Key", WireMock.matching(".+"))
-    )
+    val config = RequestConfig("POST", "/things", body = mapOf("name" to "thing"))
+    val requestPattern = postRequestedFor(urlPathEqualTo("/things"))
+
+    workos.baseClient.request(config, Thing::class.java)
+    val firstKeys = wireMockRule.findAll(requestPattern).map { it.getHeader("Idempotency-Key") }
+    assertEquals(2, firstKeys.size)
+    val firstKey = firstKeys.first()
+    assertEquals(firstKey, firstKeys.last())
+    wireMockRule.verify(2, requestPattern.withHeader("Idempotency-Key", WireMock.matching(".+")))
+
+    wireMockRule.resetRequests()
+    workos.baseClient.request(config, Thing::class.java)
+    val secondKey = wireMockRule.findAll(requestPattern).single().getHeader("Idempotency-Key")
+    wireMockRule.verify(1, requestPattern.withHeader("Idempotency-Key", WireMock.matching(".+")))
+    assertNotEquals(firstKey, secondKey)
   }
 
   @Test
@@ -134,6 +158,46 @@ class RequestOptionsTest {
     wireMockRule.verify(
       postRequestedFor(urlPathEqualTo("/things")).withoutHeader("Idempotency-Key")
     )
+  }
+
+  @Test
+  fun `retry after longer than the request timeout preserves the rate limit error`() {
+    val error =
+      assertThrows(RateLimitException::class.java) {
+        requestWithRetryAfter("60")
+      }
+
+    assertEquals(60L, error.retryAfterSeconds)
+    wireMockRule.verify(1, getRequestedFor(urlPathEqualTo("/things")))
+  }
+
+  @Test
+  fun `retry after within the request timeout allows a second attempt`() {
+    assertEquals("t_7", requestWithRetryAfter("0").id)
+    wireMockRule.verify(2, getRequestedFor(urlPathEqualTo("/things")))
+  }
+
+  private fun requestWithRetryAfter(retryAfter: String): Thing {
+    wireMockRule.stubFor(
+      get(urlPathEqualTo("/things"))
+        .inScenario("rate limit")
+        .whenScenarioStateIs(STARTED)
+        .willSetStateTo("retried")
+        .willReturn(aResponse().withStatus(429).withHeader("Retry-After", retryAfter))
+    )
+    wireMockRule.stubFor(
+      get(urlPathEqualTo("/things"))
+        .inScenario("rate limit")
+        .whenScenarioStateIs("retried")
+        .willReturn(aResponse().withStatus(200).withBody("{\"id\": \"t_7\"}"))
+    )
+    val options =
+      RequestOptions
+        .builder()
+        .timeoutMillis(1000)
+        .maxRetries(1)
+        .build()
+    return buildClient().baseClient.request(RequestConfig("GET", "/things", requestOptions = options), Thing::class.java)
   }
 
   private fun buildClient(

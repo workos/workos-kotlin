@@ -18,6 +18,6 @@ enum class RadarStandaloneAssessRequestAuthMethod(
   SmsOtp("SMS_OTP"),
   EmailOtp("Email_OTP"),
   Social("Social"),
-  SSO("SSO"),
+  Sso("SSO"),
   Other("Other")
 }

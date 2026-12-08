@@ -5,12 +5,26 @@ package com.workos.session
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
-import com.nimbusds.jose.JWSAlgorithm
+import com.nimbusds.jose.JWSHeader
+import com.nimbusds.jose.jwk.JWK
+import com.nimbusds.jose.jwk.JWKMatcher
+import com.nimbusds.jose.jwk.JWKSelector
+import com.nimbusds.jose.jwk.JWKSet
+import com.nimbusds.jose.jwk.KeyConverter
+import com.nimbusds.jose.jwk.KeyType
+import com.nimbusds.jose.jwk.source.JWKSetCacheRefreshEvaluator
+import com.nimbusds.jose.jwk.source.JWKSetParseException
+import com.nimbusds.jose.jwk.source.JWKSetRetrievalException
+import com.nimbusds.jose.jwk.source.JWKSetSource
+import com.nimbusds.jose.jwk.source.JWKSource
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder
-import com.nimbusds.jose.proc.JWSVerificationKeySelector
+import com.nimbusds.jose.proc.JWSKeySelector
 import com.nimbusds.jose.proc.SecurityContext
+import com.nimbusds.jose.util.DefaultResourceRetriever
+import com.nimbusds.jose.util.JSONObjectUtils
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
+import com.nimbusds.jwt.proc.DefaultJWTClaimsVerifier
 import com.nimbusds.jwt.proc.DefaultJWTProcessor
 import com.workos.WorkOS
 import com.workos.clientSecret
@@ -21,7 +35,9 @@ import com.workos.models.User
 import com.workos.usermanagement.AuthKitLogoutUrlOptions
 import com.workos.usermanagement.UserManagement
 import com.workos.usermanagement.getLogoutUrl
+import java.io.IOException
 import java.net.URL
+import java.security.PublicKey
 import java.util.concurrent.ConcurrentHashMap
 
 /** Reason an `authenticate()` call failed. */
@@ -165,6 +181,15 @@ sealed class RefreshSessionResult {
  * [authenticate] to validate the cookie and decode claims; [refresh] to
  * exchange the embedded refresh token for a new sealed session;
  * [getLogoutUrl] to derive the logout URL.
+ *
+ * [authenticate] has no list of signature algorithms. WorkOS decides which
+ * algorithms are valid when it publishes keys in the JWKS. The algorithm of
+ * the access token must agree with the JWKS key that the `kid` of the token
+ * names. Only a public key verifies a token. An unsigned token and a token
+ * with a MAC algorithm are never valid. Nimbus JOSE + JWT and the JDK verify
+ * the signature, thus they decide which algorithms this SDK can verify. A
+ * token that they cannot verify gives
+ * [AuthenticateSessionFailureReason.INVALID_JWT].
  *
  * Pass [issuers] to additionally require the access token's `iss` claim to
  * match one of the given values. When null (the default) the issuer is not
@@ -445,7 +470,31 @@ internal fun unsealSessionData(
   return mapper.readValue(json, SessionCookieData::class.java)
 }
 
-/** Tiny wrapper around Nimbus JOSE + cached JWKS per WorkOS client. */
+/**
+ * Tiny wrapper around Nimbus JOSE + cached JWKS per WorkOS client.
+ *
+ * This object has no list of signature algorithms. WorkOS decides which
+ * algorithms are valid when it publishes keys in the JWKS. Do not add a list
+ * of algorithm names here. A new algorithm needs a newer version of Nimbus or
+ * of the JDK, and no change of this code.
+ *
+ * Nimbus selects the key by the `kid` and the algorithm of the token. The key
+ * verifies the token only when its type and its curve agree with that
+ * algorithm. If the key has an `alg` member, it must be equal to that
+ * algorithm. If the key has a `use` member, it must be `sig`.
+ *
+ * Only a public key verifies a token. An unsigned token and a token with a MAC
+ * algorithm are thus never valid.
+ *
+ * The JWKS must be a JSON document that Nimbus can parse. Nimbus has a limit
+ * for the size of the document and a limit for the depth of its arrays and
+ * objects. If one entry makes the document larger or deeper than a limit, no
+ * entry is a key.
+ *
+ * In a document that Nimbus can parse, an entry that Nimbus cannot read as a
+ * key is not a key. It does not stop the other entries. The generated
+ * `JwksResponse` model is not in this path.
+ */
 internal object Jwks {
   private val caches = ConcurrentHashMap<String, DefaultJWTProcessor<SecurityContext>>()
 
@@ -458,13 +507,20 @@ internal object Jwks {
     val processor =
       caches.computeIfAbsent("${workos.apiBaseUrl}|$clientId") {
         val url = URL("${workos.apiBaseUrl.trimEnd('/')}/sso/jwks/$clientId")
-        val jwkSource = JWKSourceBuilder.create<SecurityContext>(url).build()
+        val jwkSource = JWKSourceBuilder.create(PerEntryJwkSetSource(url)).build()
         DefaultJWTProcessor<SecurityContext>().apply {
-          jwsKeySelector = JWSVerificationKeySelector(JWSAlgorithm.RS256, jwkSource)
+          jwsKeySelector = JWSKeySelector { header, context -> verificationKeys(header, jwkSource, context) }
+          // The default verifier of Nimbus checks `exp` only when the token has it.
+          // This verifier also rejects a token that has no `exp` member.
+          jwtClaimsSetVerifier = DefaultJWTClaimsVerifier(null, setOf("exp"))
         }
       }
     return try {
-      val claims = processor.process(SignedJWT.parse(accessToken), null)
+      val jwt = SignedJWT.parse(accessToken)
+      if (hasCritHeader(jwt)) return false
+      val claims = processor.process(jwt, null)
+      // The verifier accepts an `exp` member that is null. Reject that token.
+      if (claims.expirationTime == null) return false
       if (!isUserAccessToken(claims)) return false
       if (issuers == null) return true
       val iss = claims.issuer
@@ -474,6 +530,32 @@ internal object Jwks {
     }
   }
 
+  // This function gives the public keys that can verify a token with this
+  // header. Nimbus derives the key type from the algorithm of the token. Nimbus
+  // then matches the `kid`, the `use` member and the `alg` member of each JWKS
+  // key.
+  private fun verificationKeys(
+    header: JWSHeader,
+    jwkSource: JWKSource<SecurityContext>,
+    context: SecurityContext?
+  ): List<PublicKey> {
+    // Nimbus gives the symmetric key type for a MAC algorithm. A symmetric key
+    // is never a verification key for a WorkOS token, thus no JWKS request is
+    // necessary.
+    if (KeyType.forAlgorithm(header.algorithm) == KeyType.OCT) return emptyList()
+    // Nimbus has no matcher for an algorithm that it does not know.
+    val matcher = JWKMatcher.forJWSHeader(header) ?: return emptyList()
+    // Only a public key is a verification key. For an entry that has private
+    // members, Nimbus also gives the private key.
+    return KeyConverter.toJavaKeys(jwkSource.get(JWKSelector(matcher), context)).filterIsInstance<PublicKey>()
+  }
+
+  // RFC 7515 section 4.1.11: a recipient must reject a token when it does not
+  // understand a header extension that `crit` names. This SDK understands no
+  // extension, thus a token that has a `crit` header member is not valid.
+  private fun hasCritHeader(jwt: SignedJWT): Boolean =
+    JSONObjectUtils.parse(jwt.header.parsedBase64URL.decodeToString()).containsKey("crit")
+
   // Other token types signed by the same environment key (agent and widget
   // tokens) must not authenticate a session cookie.
   private fun isUserAccessToken(claims: JWTClaimsSet): Boolean {
@@ -482,5 +564,57 @@ internal object Jwks {
       claims.getClaim("auth_time") is Number &&
       (subProfile == null || subProfile == "user") &&
       claims.getClaim("sub_type") == null
+  }
+
+  /**
+   * Reads the JWKS for Nimbus. The Nimbus key set parser rejects the full key
+   * set when it cannot read one entry as a key. This source gives each entry to
+   * Nimbus by itself, and skips an entry that Nimbus cannot read as a key.
+   *
+   * Nimbus parses the response as one JSON document before this source gets the
+   * entries. The size limit and the depth limit of Nimbus thus apply to the full
+   * document. One entry that makes the document larger or deeper than a limit
+   * stops the full key set. The timeouts and the limits are the Nimbus defaults.
+   */
+  private class PerEntryJwkSetSource(
+    private val url: URL
+  ) : JWKSetSource<SecurityContext> {
+    private val retriever =
+      DefaultResourceRetriever(
+        JWKSourceBuilder.DEFAULT_HTTP_CONNECT_TIMEOUT,
+        JWKSourceBuilder.DEFAULT_HTTP_READ_TIMEOUT,
+        JWKSourceBuilder.DEFAULT_HTTP_SIZE_LIMIT
+      )
+
+    override fun getJWKSet(
+      refreshEvaluator: JWKSetCacheRefreshEvaluator?,
+      currentTime: Long,
+      context: SecurityContext?
+    ): JWKSet {
+      // The two failures have the exception types that the Nimbus URL source gives.
+      val content =
+        try {
+          retriever.retrieveResource(url).content
+        } catch (e: IOException) {
+          throw JWKSetRetrievalException("Couldn't retrieve JWK set from URL: ${e.message}", e)
+        }
+      val entries =
+        try {
+          checkNotNull(JSONObjectUtils.getJSONArray(JSONObjectUtils.parse(content), "keys"))
+        } catch (e: Exception) {
+          throw JWKSetParseException("Unable to parse JWK set", e)
+        }
+      return JWKSet(entries.mapNotNull(::parseEntry))
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun parseEntry(entry: Any?): JWK? =
+      try {
+        JWK.parse(entry as Map<String, Any?>)
+      } catch (_: Exception) {
+        null
+      }
+
+    override fun close() {}
   }
 }

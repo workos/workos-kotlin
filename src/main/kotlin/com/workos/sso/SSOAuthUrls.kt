@@ -9,7 +9,7 @@ import com.workos.common.http.buildAuthUrl
 import com.workos.common.http.randomOAuthState
 import com.workos.pkce.PKCE
 
-/** Options accepted by [SSO.getAuthorizationUrl]. */
+/** Options accepted by [Sso.getAuthorizationUrl]. */
 data class SSOAuthorizationUrlOptions
   @JvmOverloads
   constructor(
@@ -43,7 +43,7 @@ data class SSOAuthorizationUrlOptions
     val providerQueryParams: Map<String, String>? = null
   )
 
-/** Result of [SSO.getAuthorizationUrlWithPKCE]. */
+/** Result of [Sso.getAuthorizationUrlWithPKCE]. */
 data class SSOPKCEAuthorizationUrlResult(
   /** The fully constructed SSO authorization URL to redirect the user to. */
   val url: String,
@@ -62,7 +62,7 @@ data class SSOPKCEAuthorizationUrlResult(
  * [SSOAuthorizationUrlOptions.organization], or
  * [SSOAuthorizationUrlOptions.provider] must be supplied.
  */
-fun SSO.getAuthorizationUrl(options: SSOAuthorizationUrlOptions): String {
+fun Sso.getAuthorizationUrl(options: SSOAuthorizationUrlOptions): String {
   val resolvedClientId =
     options.clientId ?: workos.clientId
       ?: throw IllegalArgumentException("clientId is required (pass explicitly or configure it on the WorkOS client)")
@@ -105,7 +105,7 @@ fun SSO.getAuthorizationUrl(options: SSOAuthorizationUrlOptions): String {
  * and random state. The returned value carries the verifier + state the
  * caller must persist for the subsequent code exchange.
  */
-fun SSO.getAuthorizationUrlWithPKCE(options: SSOAuthorizationUrlOptions): SSOPKCEAuthorizationUrlResult {
+fun Sso.getAuthorizationUrlWithPKCE(options: SSOAuthorizationUrlOptions): SSOPKCEAuthorizationUrlResult {
   val pair = PKCE().generate()
   val state = options.state ?: randomOAuthState()
   val url =
@@ -119,14 +119,14 @@ fun SSO.getAuthorizationUrlWithPKCE(options: SSOAuthorizationUrlOptions): SSOPKC
   return SSOPKCEAuthorizationUrlResult(url = url, state = state, codeVerifier = pair.codeVerifier)
 }
 
-/** Options accepted by [SSO.getLogoutUrl]. */
+/** Options accepted by [Sso.getLogoutUrl]. */
 data class SSOLogoutUrlOptions(
-  /** The logout token obtained from [SSO.authorizeLogout]. */
+  /** The logout token obtained from [Sso.authorizeLogout]. */
   val token: String
 )
 
 /** Build the SSO logout redirect URL. Does not make an HTTP request. */
-fun SSO.getLogoutUrl(options: SSOLogoutUrlOptions): String = buildAuthUrl(workos, "/sso/logout", listOf("token" to options.token))
+fun Sso.getLogoutUrl(options: SSOLogoutUrlOptions): String = buildAuthUrl(workos, "/sso/logout", listOf("token" to options.token))
 
 /**
  * Exchange an SSO authorization code for a profile + token using PKCE
@@ -135,11 +135,11 @@ fun SSO.getLogoutUrl(options: SSOLogoutUrlOptions): String = buildAuthUrl(workos
  * flows (CLI, mobile, desktop).
  */
 @JvmOverloads
-fun SSO.getProfileAndTokenWithPKCE(
+fun Sso.getProfileAndTokenWithPKCE(
   code: String,
   codeVerifier: String,
   requestOptions: com.workos.common.http.RequestOptions? = null
-): com.workos.models.SSOTokenResponse {
+): com.workos.models.SsoTokenResponse {
   val body = linkedMapOf<String, Any?>()
   body["grant_type"] = "authorization_code"
   body["client_id"] = workos.clientId
@@ -152,5 +152,5 @@ fun SSO.getProfileAndTokenWithPKCE(
       body = body,
       requestOptions = requestOptions
     )
-  return workos.baseClient.request(config, com.workos.models.SSOTokenResponse::class.java)
+  return workos.baseClient.request(config, com.workos.models.SsoTokenResponse::class.java)
 }

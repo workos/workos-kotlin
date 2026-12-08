@@ -7,7 +7,7 @@ import com.workos.types.AgentBlueprintsCreateRequestInvocableAsInstanceTypes
 
 /** How sessions may be minted from this blueprint. */
 data class AgentBlueprintsCreateRequestInvocableAs(
-  /** Instance types that may be minted from this blueprint: `delegated` (a user-delegated session, minted with a user access token) and/or `autonomous` (a session acting as the agent itself, minted with an agent registration credential). Agent-delegated chaining and refreshes are checked against the type of the presenting instance. Defaults to both. */
+  /** Instance types that may be minted from this blueprint: `delegated` (a user-delegated session, minted with a user access token) and/or `autonomous` (a session acting as the agent itself, minted with an agent registration credential), and/or `anonymous` (a session for no user, from an unclaimed agent registration). Agent-delegated chaining and refreshes are checked against the type of the presenting instance. Defaults to `delegated` and `autonomous`. */
   @JsonProperty("instance_types")
   val instanceTypes: List<AgentBlueprintsCreateRequestInvocableAsInstanceTypes>? = null
 )

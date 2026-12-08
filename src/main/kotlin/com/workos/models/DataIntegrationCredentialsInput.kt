@@ -15,7 +15,7 @@ data class DataIntegrationCredentialsInput(
   @JsonProperty("client_id")
   val clientId: String? = null,
 
-  /** OAuth client secret for the provider app. Required when `type` is `custom`; omit for `organization`. */
+  /** OAuth client secret for the provider app. Omit for eligible public OAuth clients or `organization` credentials. */
   @JsonProperty("client_secret")
   val clientSecret: String? = null
 )

@@ -24,7 +24,7 @@ data class PatchConnection(
 
   /** Protocol configuration for SAML connections. Only the provided fields are updated. Mutually exclusive with `oidc_options`. */
   @JsonProperty("saml_options")
-  val samlOptions: PatchConnectionSAMLOptions? = null,
+  val samlOptions: PatchConnectionSamlOptions? = null,
 
   /** Protocol configuration for OIDC connections. Only the provided fields are updated. Mutually exclusive with `saml_options`. */
   @JsonProperty("oidc_options")

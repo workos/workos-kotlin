@@ -14,5 +14,5 @@ enum class PatchConnectionOidcOptionsTokenAuthenticationMethod(
   Unknown("unknown"),
   ClientSecretPost("client_secret_post"),
   ClientSecretBasic("client_secret_basic"),
-  PrivateKeyJWT("private_key_jwt")
+  PrivateKeyJwt("private_key_jwt")
 }

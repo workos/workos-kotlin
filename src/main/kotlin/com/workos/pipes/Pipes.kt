@@ -16,6 +16,8 @@ import com.workos.models.CustomProviderDefinition
 import com.workos.models.DataIntegration
 import com.workos.models.DataIntegrationAccessTokenResponse
 import com.workos.models.DataIntegrationAuthorizeUrlResponse
+import com.workos.models.DataIntegrationConfigurationListResponse
+import com.workos.models.DataIntegrationConfigurationResponse
 import com.workos.models.DataIntegrationCredentialsInput
 import com.workos.models.DataIntegrationCredentialsResponse
 import com.workos.models.DataIntegrationFinishConnectionResponse
@@ -1137,6 +1139,137 @@ class Pipes(
   ): DataIntegrationAccessTokenResponse =
     withContext(Dispatchers.IO) {
       getAccessToken(provider, userId, organizationId, connectedAccountId, connectionOwner, supportsMultipleConnections, requestOptions)
+    }
+
+  /**
+   * List providers for an organization
+   *
+   * Returns a list of all providers available to the specified organization, along with any configured custom OAuth scopes, enabled state, and organization-managed credentials where applicable.
+   *
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to list provider configurations for.
+   * @param ownership Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the DataIntegrationConfigurationListResponse
+   */
+  @JvmOverloads
+  fun listOrganizationDataIntegrationConfigurations(
+    organizationId: String,
+    ownership: PipesOwnership? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationConfigurationListResponse {
+    val params = mutableListOf<Pair<String, String>>()
+    ownership?.let { params += "ownership" to it.value }
+    val config =
+      RequestConfig(
+        method = "GET",
+        path = "/organizations/${encodePathSegment(organizationId)}/data_integration_configurations",
+        queryParams = params,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, DataIntegrationConfigurationListResponse::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [listOrganizationDataIntegrationConfigurations]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [listOrganizationDataIntegrationConfigurations] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("listOrganizationDataIntegrationConfigurationsSuspend")
+  suspend fun listOrganizationDataIntegrationConfigurationsSuspend(
+    organizationId: String,
+    ownership: PipesOwnership? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationConfigurationListResponse =
+    withContext(Dispatchers.IO) {
+      listOrganizationDataIntegrationConfigurations(organizationId, ownership, requestOptions)
+    }
+
+  /**
+   * Configure a provider for an organization
+   *
+   * Creates or updates an organization's provider configuration. Use this endpoint to enable or disable a provider, set custom OAuth scopes, or supply organization-managed OAuth credentials.
+   *
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to configure the provider for.
+   * @param slug The slug identifier of the provider to configure (e.g., `github`, `slack`, `notion`).
+   * @param ownership Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
+   * @param enabled Whether the provider is enabled for the organization.
+   * @param scopes The OAuth scopes to request for the organization. Pass `null` to inherit the provider scopes.
+   * @param clientId The OAuth client ID of the organization's own application. Providing it replaces the stored credentials. Omit both fields to preserve them. Only accepted for providers whose credentials are supplied by the organization.
+   * @param clientSecret The OAuth client secret of the organization's own application. Requires `client_id`. Omit it for eligible public OAuth clients.
+   * @param config Provider-specific config values to set for the organization, keyed by config field. Only fields the provider declares are accepted, and each value must match that field's pattern. Accepted only for providers whose credentials are organization-managed; for shared or custom credential providers, config belongs on the integration itself (via the data-integrations API) and supplying it here is rejected.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the DataIntegrationConfigurationResponse
+   */
+  @JvmOverloads
+  fun updateOrganizationDataIntegrationConfiguration(
+    organizationId: String,
+    slug: String,
+    ownership: PipesOwnership? = null,
+    enabled: Boolean? = null,
+    scopes: List<String>? = null,
+    clientId: String? = null,
+    clientSecret: String? = null,
+    config: Map<String, String>? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationConfigurationResponse {
+    val params = mutableListOf<Pair<String, String>>()
+    ownership?.let { params += "ownership" to it.value }
+    val body =
+      bodyOf(
+        "enabled" to enabled,
+        "scopes" to scopes,
+        "client_id" to clientId,
+        "client_secret" to clientSecret,
+        "config" to config
+      )
+    val config =
+      RequestConfig(
+        method = "PUT",
+        path = "/organizations/${encodePathSegment(organizationId)}/data_integration_configurations/${encodePathSegment(slug)}",
+        queryParams = params,
+        body = body,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, DataIntegrationConfigurationResponse::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [updateOrganizationDataIntegrationConfiguration]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [updateOrganizationDataIntegrationConfiguration] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("updateOrganizationDataIntegrationConfigurationSuspend")
+  suspend fun updateOrganizationDataIntegrationConfigurationSuspend(
+    organizationId: String,
+    slug: String,
+    ownership: PipesOwnership? = null,
+    enabled: Boolean? = null,
+    scopes: List<String>? = null,
+    clientId: String? = null,
+    clientSecret: String? = null,
+    config: Map<String, String>? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationConfigurationResponse =
+    withContext(Dispatchers.IO) {
+      updateOrganizationDataIntegrationConfiguration(
+        organizationId,
+        slug,
+        ownership,
+        enabled,
+        scopes,
+        clientId,
+        clientSecret,
+        config,
+        requestOptions
+      )
     }
 
   /**

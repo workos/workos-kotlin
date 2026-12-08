@@ -16,5 +16,9 @@ data class UserManagementLoginRequest(
 
   /** Array of [User Consent Options](https://workos.com/docs/reference/workos-connect/standalone/user-consent-options) to store with the session. */
   @JsonProperty("user_consent_options")
-  val userConsentOptions: List<UserConsentOption>? = null
+  val userConsentOptions: List<UserConsentOption>? = null,
+
+  /** The ID of the organization to bind the authorization to. The user must be an active member of it, and the organization picker is not shown. */
+  @JsonProperty("organization_id")
+  val organizationId: String? = null
 )

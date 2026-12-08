@@ -166,15 +166,12 @@ open class BaseClient(
         config.requestOptions?.idempotencyKey == null &&
         maxRetries > 0
 
-    // Compute the retry seed once. For large bodies this avoids re-running
-    // Jackson serialization on every retry attempt.
+    // Give each request its own key and reuse it for every retry attempt.
     val effectiveIdempotencyKey =
       config.requestOptions?.idempotencyKey
-        ?: if (needsAutoIdempotency) retryPolicy.generateIdempotencyKey(buildRetrySeed(config)) else null
+        ?: if (needsAutoIdempotency) retryPolicy.generateIdempotencyKey() else null
 
-    // Build the per-request OkHttpClient once. The per-request timeout doesn't
-    // change between retries, so there's no reason to rebuild via newBuilder()
-    // on every attempt.
+    // Reuse the per-request client and give retries the original deadline.
     val effectiveClient = applyPerRequestTimeout(config.requestOptions)
 
     // One credential-recovery allowance per logical request. Every attempt
@@ -185,14 +182,18 @@ open class BaseClient(
     val credentialRecovery = CredentialRecovery(authorizationOverridden = !authorizationOverride.isNullOrBlank())
 
     var attempt = 0
-    val requestStartedAt = System.nanoTime()
-    val timeoutBudgetMs = config.requestOptions?.timeoutMillis
+    val deadlineNanos =
+      config.requestOptions?.timeoutMillis?.let { System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(it) }
     while (true) {
       val request = buildRequest(config, effectiveIdempotencyKey, credentialRecovery)
       val outcome: AttemptOutcome
       val response: Response?
       try {
-        response = effectiveClient.newCall(request).execute()
+        val call = effectiveClient.newCall(request)
+        if (attempt > 0 && deadlineNanos != null) {
+          call.timeout().deadlineNanoTime(deadlineNanos)
+        }
+        response = call.execute()
         outcome =
           AttemptOutcome.Response(
             statusCode = response.code,
@@ -200,8 +201,7 @@ open class BaseClient(
           )
       } catch (e: IOException) {
         val delay = retryPolicy.nextDelay(attempt, AttemptOutcome.TransportFailure(e), maxRetries)
-        if (delay == null) throw translateTransportFailure(e)
-        sleep(coerceDelay(delay, timeoutBudgetMs, requestStartedAt) ?: throw translateTransportFailure(e))
+        if (delay == null || !waitForRetry(delay, deadlineNanos)) throw translateTransportFailure(e)
         attempt += 1
         continue
       }
@@ -217,13 +217,9 @@ open class BaseClient(
         }
 
         val delay = retryPolicy.nextDelay(attempt, outcome, maxRetries)
-        if (delay == null) {
+        if (delay == null || !waitForRetry(delay, deadlineNanos)) {
           throw translateHttpFailure(status, requestId, bodyString, request.url.toString(), retryAfterHeader)
         }
-        sleep(
-          coerceDelay(delay, timeoutBudgetMs, requestStartedAt)
-            ?: throw translateHttpFailure(status, requestId, bodyString, request.url.toString(), retryAfterHeader)
-        )
       }
       attempt += 1
     }
@@ -415,32 +411,14 @@ open class BaseClient(
 
   private fun urlEncode(value: String): String = java.net.URLEncoder.encode(value, Charsets.UTF_8)
 
-  private fun buildRetrySeed(config: RequestConfig): String {
-    val querySeed = config.queryParams.joinToString("&") { (key, value) -> "$key=$value" }
-    val formSeed =
-      config.formBody
-        ?.entries
-        ?.joinToString("&") { (key, value) -> "$key=$value" }
-        .orEmpty()
-    val bodySeed =
-      when (val body = config.body) {
-        null -> ""
-        is String -> body
-        is ByteArray -> body.decodeToString()
-        else -> objectMapper.writeValueAsString(body)
-      }
-    return "${config.method.uppercase()}|${config.path}|$querySeed|$formSeed|$bodySeed"
-  }
-
-  private fun coerceDelay(
+  private fun waitForRetry(
     delayMs: Long,
-    timeoutBudgetMs: Long?,
-    requestStartedAt: Long
-  ): Long? {
-    if (timeoutBudgetMs == null) return delayMs
-    val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - requestStartedAt)
-    val remainingMs = timeoutBudgetMs - elapsedMs
-    if (remainingMs <= 0) return null
-    return delayMs.coerceAtMost(remainingMs)
+    deadlineNanos: Long?
+  ): Boolean {
+    if (deadlineNanos != null && TimeUnit.MILLISECONDS.toNanos(delayMs) >= deadlineNanos - System.nanoTime()) {
+      return false
+    }
+    sleep(delayMs)
+    return deadlineNanos == null || deadlineNanos - System.nanoTime() > 0
   }
 }

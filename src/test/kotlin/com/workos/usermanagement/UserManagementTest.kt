@@ -330,6 +330,12 @@ class UserManagementTest : TestBase() {
   }
 
   @Test
+  fun `deleteCorsOrigin completes without throwing`() {
+    stubResponse("DELETE", "/user_management/cors_origins/sample-arg", 204)
+    api().deleteCorsOrigin("sample-arg")
+  }
+
+  @Test
   fun `getEmailVerification returns a typed response`() {
     stubResponse(
       "GET",
@@ -453,6 +459,24 @@ class UserManagementTest : TestBase() {
         "\"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
     )
     val result = api().getByExternalId("sample-arg")
+    assertNotNull(result)
+    assertEquals("user", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.email)
+    assertEquals(false, result.emailVerified)
+  }
+
+  @Test
+  fun `getIdentity returns a typed response`() {
+    stubResponse(
+      "GET",
+      "/user_management/users/identities/sample-arg/sample-arg",
+      200,
+      "{\"object\": \"user\", \"id\": \"sample\", \"first_name\": null, \"last_name\": null, \"profile_picture_url\": null, \"email\": " +
+        "\"sample\", \"email_verified\": false, \"external_id\": null, \"last_sign_in_at\": null, \"created_at\": " +
+        "\"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+    )
+    val result = api().getIdentity("sample-arg", "sample-arg")
     assertNotNull(result)
     assertEquals("user", result.objectType)
     assertEquals("sample", result.id)
@@ -737,14 +761,14 @@ class UserManagementTest : TestBase() {
   }
 
   @Test
-  fun `listJWTTemplate returns a typed response`() {
+  fun `listJwtTemplate returns a typed response`() {
     stubResponse(
       "GET",
       "/user_management/jwt_template",
       200,
       "{\"object\": \"jwt_template\", \"content\": \"sample\", \"created_at\": \"sample\", \"updated_at\": \"sample\"}"
     )
-    val result = api().listJWTTemplate()
+    val result = api().listJwtTemplate()
     assertNotNull(result)
     assertEquals("jwt_template", result.objectType)
     assertEquals("sample", result.content)
@@ -753,14 +777,14 @@ class UserManagementTest : TestBase() {
   }
 
   @Test
-  fun `updateJWTTemplate returns a typed response`() {
+  fun `updateJwtTemplate returns a typed response`() {
     stubResponse(
       "PUT",
       "/user_management/jwt_template",
       200,
       "{\"object\": \"jwt_template\", \"content\": \"sample\", \"created_at\": \"sample\", \"updated_at\": \"sample\"}"
     )
-    val result = api().updateJWTTemplate("sample-arg")
+    val result = api().updateJwtTemplate("sample-arg")
     assertNotNull(result)
     assertEquals("jwt_template", result.objectType)
     assertEquals("sample", result.content)
@@ -770,6 +794,40 @@ class UserManagementTest : TestBase() {
       putRequestedFor(urlPathMatching("/user_management/jwt_template"))
         .withRequestBody(matchingJsonPath("\$.content"))
     )
+  }
+
+  @Test
+  fun `listLogoutUris returns a typed response`() {
+    stubResponse("GET", "/user_management/logout_uris", 200, "{\"data\": [], \"list_metadata\": {\"before\": null, \"after\": null}}")
+    val result = api().listLogoutUris()
+    assertNotNull(result)
+  }
+
+  @Test
+  fun `createLogoutUris returns a typed response`() {
+    stubResponse(
+      "POST",
+      "/user_management/logout_uris",
+      200,
+      "{\"object\": \"logout_uri\", \"id\": \"sample\", \"uri\": \"sample\", \"default\": false, \"created_at\": " +
+        "\"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+    )
+    val result = api().createLogoutUris("sample-arg")
+    assertNotNull(result)
+    assertEquals("logout_uri", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.uri)
+    assertEquals(false, result.default)
+    wireMockRule.verify(
+      postRequestedFor(urlPathMatching("/user_management/logout_uris"))
+        .withRequestBody(matchingJsonPath("\$.uri"))
+    )
+  }
+
+  @Test
+  fun `deleteLogoutUris completes without throwing`() {
+    stubResponse("DELETE", "/user_management/logout_uris/sample-arg", 204)
+    api().deleteLogoutUris("sample-arg")
   }
 
   @Test
@@ -841,6 +899,42 @@ class UserManagementTest : TestBase() {
       postRequestedFor(urlPathMatching("/user_management/redirect_uris"))
         .withRequestBody(matchingJsonPath("\$.uri"))
     )
+  }
+
+  @Test
+  fun `getRedirectUris returns a typed response`() {
+    stubResponse(
+      "GET",
+      "/user_management/redirect_uris/sample-arg",
+      200,
+      "{\"object\": \"redirect_uri\", \"id\": \"sample\", \"uri\": \"sample\", \"default\": false, \"created_at\": \"sample\", " +
+        "\"updated_at\": \"sample\"}"
+    )
+    val result = api().getRedirectUris("sample-arg")
+    assertNotNull(result)
+    assertEquals("redirect_uri", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.uri)
+    assertEquals(false, result.default)
+    assertEquals("sample", result.createdAt)
+  }
+
+  @Test
+  fun `updateRedirectUris returns a typed response`() {
+    stubResponse(
+      "PATCH",
+      "/user_management/redirect_uris/sample-arg",
+      200,
+      "{\"object\": \"redirect_uri\", \"id\": \"sample\", \"uri\": \"sample\", \"default\": false, \"created_at\": \"sample\", " +
+        "\"updated_at\": \"sample\"}"
+    )
+    val result = api().updateRedirectUris("sample-arg")
+    assertNotNull(result)
+    assertEquals("redirect_uri", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.uri)
+    assertEquals(false, result.default)
+    assertEquals("sample", result.createdAt)
   }
 
   @Test

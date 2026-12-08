@@ -13,5 +13,6 @@ enum class CustomProviderDefinitionAuthenticateVia(
   @JsonEnumDefaultValue
   Unknown("unknown"),
   RequestBody("request_body"),
-  BasicAuthHeader("basic_auth_header")
+  BasicAuthHeader("basic_auth_header"),
+  None("none")
 }

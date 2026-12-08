@@ -19,6 +19,10 @@ import com.workos.models.DecryptResponse
 import com.workos.models.ObjectMetadata
 import com.workos.models.ObjectSummary
 import com.workos.models.ObjectWithoutValue
+import com.workos.models.UpdateVaultKeyResponse
+import com.workos.models.VaultKey
+import com.workos.models.VaultKeyMetadataResponse
+import com.workos.models.VaultKeySummary
 import com.workos.models.VaultObject
 import com.workos.models.VersionListResponse
 import com.workos.types.SortOrder
@@ -41,6 +45,61 @@ import javax.crypto.spec.SecretKeySpec
 class Vault(
   internal val workos: WorkOS
 ) {
+  /**
+   * List keys
+   *
+   * List the encryption keys in the environment with cursor-based pagination.
+   *
+   * @param limit Upper limit on the number of keys to return.
+   * @param before Cursor for the previous page of results.
+   * @param after Cursor for the next page of results.
+   * @param search JSON array of key context filters. Each filter has a `key` of `context_key`, `context_value` or `search` (either one) and a `value` to match, case-insensitively and in part. Values can contain only letters, numbers, `/`, `_` and `-`. Filters with different keys must all match; filters with the same key match if any of them does.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return a [com.workos.common.http.Page] of results
+   */
+  @JvmOverloads
+  fun listKeys(
+    limit: Int? = null,
+    before: String? = null,
+    after: String? = null,
+    search: String? = null,
+    requestOptions: RequestOptions? = null
+  ): Page<VaultKeySummary> {
+    val itemType = object : TypeReference<VaultKeySummary>() {}
+    return workos.baseClient.requestPage(
+      method = "GET",
+      path = "/vault/v1/keys",
+      itemType = itemType,
+      requestOptions = requestOptions,
+      before = before,
+      after = after
+    ) {
+      limit?.let { add("limit" to it.toString()) }
+      addIfNotNull("search", search)
+    }
+  }
+
+  /**
+   * Coroutine-aware variant of [listKeys]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [listKeys] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("listKeysSuspend")
+  suspend fun listKeysSuspend(
+    limit: Int? = null,
+    before: String? = null,
+    after: String? = null,
+    search: String? = null,
+    requestOptions: RequestOptions? = null
+  ): Page<VaultKeySummary> =
+    withContext(Dispatchers.IO) {
+      listKeys(limit, before, after, search, requestOptions)
+    }
+
   /**
    * Create a data key
    *
@@ -134,6 +193,52 @@ class Vault(
     }
 
   /**
+   * Get keys by context
+   *
+   * Look up the keys for a key context. Each key-value pair in `key_context` is looked up on its own and returns the key Vault uses for that pair. The response maps the ID of each key found to its metadata, in the same shape as getting a single key. Pairs with no key are left out, so the response is an empty object when none of them has a key. This request only reads keys; it never creates one.
+   *
+   * @param keyContext The key context to look up, with at most 10 key-value pairs. Each pair is looked up on its own.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the VaultKeyMetadataResponse
+   */
+  @JvmOverloads
+  fun updateMetadata(
+    keyContext: Map<String, String>,
+    requestOptions: RequestOptions? = null
+  ): VaultKeyMetadataResponse {
+    val body =
+      bodyOf(
+        "key_context" to keyContext
+      )
+    val config =
+      RequestConfig(
+        method = "PUT",
+        path = "/vault/v1/keys/metadata",
+        body = body,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, VaultKeyMetadataResponse::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [updateMetadata]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [updateMetadata] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("updateMetadataSuspend")
+  suspend fun updateMetadataSuspend(
+    keyContext: Map<String, String>,
+    requestOptions: RequestOptions? = null
+  ): VaultKeyMetadataResponse =
+    withContext(Dispatchers.IO) {
+      updateMetadata(keyContext, requestOptions)
+    }
+
+  /**
    * Re-encrypt a data key
    *
    * Decrypt an existing data key and re-encrypt it under a new key context.
@@ -182,6 +287,134 @@ class Vault(
     withContext(Dispatchers.IO) {
       createRekey(context, encryptedKeys, requestOptions)
     }
+
+  /**
+   * Get a key
+   *
+   * Fetch the metadata of an encryption key.
+   *
+   * @param id Unique identifier of the key.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the VaultKey
+   */
+  @JvmOverloads
+  fun getKey(
+    id: String,
+    requestOptions: RequestOptions? = null
+  ): VaultKey {
+    val config =
+      RequestConfig(
+        method = "GET",
+        path = "/vault/v1/keys/${encodePathSegment(id)}",
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, VaultKey::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [getKey]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [getKey] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("getKeySuspend")
+  suspend fun getKeySuspend(
+    id: String,
+    requestOptions: RequestOptions? = null
+  ): VaultKey =
+    withContext(Dispatchers.IO) {
+      getKey(id, requestOptions)
+    }
+
+  /**
+   * Update a key's rotation period
+   *
+   * Set how often a key is automatically rotated. Automatic rotation is enabled if it isn't already.
+   *
+   * @param id Unique identifier of the key.
+   * @param rotationPeriod Number of days between automatic rotations, from 90 to 2560.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the UpdateVaultKeyResponse
+   */
+  @JvmOverloads
+  fun updateKey(
+    id: String,
+    rotationPeriod: Long,
+    requestOptions: RequestOptions? = null
+  ): UpdateVaultKeyResponse {
+    val body =
+      bodyOf(
+        "rotation_period" to rotationPeriod
+      )
+    val config =
+      RequestConfig(
+        method = "PUT",
+        path = "/vault/v1/keys/${encodePathSegment(id)}",
+        body = body,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, UpdateVaultKeyResponse::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [updateKey]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [updateKey] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("updateKeySuspend")
+  suspend fun updateKeySuspend(
+    id: String,
+    rotationPeriod: Long,
+    requestOptions: RequestOptions? = null
+  ): UpdateVaultKeyResponse =
+    withContext(Dispatchers.IO) {
+      updateKey(id, rotationPeriod, requestOptions)
+    }
+
+  /**
+   * Delete a key
+   *
+   * Schedule a key managed by WorkOS Vault for deletion. The key stops working as soon as the deletion is scheduled, so it can no longer create or decrypt data keys. Its key material is destroyed after a waiting period of at least 7 days, on the `scheduled_deletion` date in the response. The key counts toward the environment's unique key limit until it is destroyed. Deleting a key that is already scheduled for deletion returns its existing deletion date. A scheduled deletion can't be canceled through the API.
+   *
+   * @param id Unique identifier of the key.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   */
+  @JvmOverloads
+  fun deleteKey(
+    id: String,
+    requestOptions: RequestOptions? = null
+  ) {
+    val config =
+      RequestConfig(
+        method = "DELETE",
+        path = "/vault/v1/keys/${encodePathSegment(id)}",
+        requestOptions = requestOptions
+      )
+    workos.baseClient.requestVoid(config)
+  }
+
+  /**
+   * Coroutine-aware variant of [deleteKey]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [deleteKey] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("deleteKeySuspend")
+  suspend fun deleteKeySuspend(
+    id: String,
+    requestOptions: RequestOptions? = null
+  ) = withContext(Dispatchers.IO) {
+    deleteKey(id, requestOptions)
+  }
 
   /**
    * List objects

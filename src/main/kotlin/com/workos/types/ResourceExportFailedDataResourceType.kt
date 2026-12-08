@@ -19,7 +19,7 @@ enum class ResourceExportFailedDataResourceType(
   AuditLogEvents("auditLogEvents"),
   Connections("connections"),
   DirectoryUsers("directoryUsers"),
-  SCIMLogs("scimLogs"),
+  ScimLogs("scimLogs"),
   RadarDetections("radarDetections"),
   TeamActivityLogEvents("teamActivityLogEvents")
 }

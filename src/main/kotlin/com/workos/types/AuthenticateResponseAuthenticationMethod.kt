@@ -12,7 +12,7 @@ enum class AuthenticateResponseAuthenticationMethod(
 ) {
   @JsonEnumDefaultValue
   Unknown("unknown"),
-  SSO("SSO"),
+  Sso("SSO"),
   Password("Password"),
   Passkey("Passkey"),
   AppleOAuth("AppleOAuth"),

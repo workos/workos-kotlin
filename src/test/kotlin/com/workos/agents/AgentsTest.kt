@@ -33,10 +33,11 @@ class AgentsTest : TestBase() {
       "POST",
       "/agents/blueprints",
       200,
-      "{\"object\": \"agent_blueprint\", \"id\": \"sample\", \"name\": \"sample\", \"description\": null, \"permissions\": [], " +
-        "\"invocable_by\": {\"role_slugs\": [], \"organization_ids\": []}, \"invocable_as\": {\"instance_types\": []}, " +
-        "\"session_settings\": {\"max_age_seconds\": 0, \"access_token_ttl_seconds\": 0, \"refresh_token_ttl_seconds\": 0}, " +
-        "\"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+      "{\"object\": \"agent_blueprint\", \"id\": \"sample\", \"name\": \"sample\", \"description\": null, \"permissions_enforcement\": " +
+        "\"rbac\", \"allowed_auth_methods\": [], \"permissions\": [], \"scoped_permissions\": [], \"invocable_by\": {\"role_slugs\": [], " +
+        "\"organization_ids\": []}, \"invocable_as\": {\"instance_types\": []}, \"session_settings\": {\"max_age_seconds\": 0, " +
+        "\"access_token_ttl_seconds\": 0, \"refresh_token_ttl_seconds\": 0}, \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": " +
+        "\"2024-01-01T00:00:00Z\"}"
     )
     val result = api().createBlueprint("sample-arg")
     assertNotNull(result)
@@ -55,10 +56,11 @@ class AgentsTest : TestBase() {
       "GET",
       "/agents/blueprints/sample-arg",
       200,
-      "{\"object\": \"agent_blueprint\", \"id\": \"sample\", \"name\": \"sample\", \"description\": null, \"permissions\": [], " +
-        "\"invocable_by\": {\"role_slugs\": [], \"organization_ids\": []}, \"invocable_as\": {\"instance_types\": []}, " +
-        "\"session_settings\": {\"max_age_seconds\": 0, \"access_token_ttl_seconds\": 0, \"refresh_token_ttl_seconds\": 0}, " +
-        "\"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+      "{\"object\": \"agent_blueprint\", \"id\": \"sample\", \"name\": \"sample\", \"description\": null, \"permissions_enforcement\": " +
+        "\"rbac\", \"allowed_auth_methods\": [], \"permissions\": [], \"scoped_permissions\": [], \"invocable_by\": {\"role_slugs\": [], " +
+        "\"organization_ids\": []}, \"invocable_as\": {\"instance_types\": []}, \"session_settings\": {\"max_age_seconds\": 0, " +
+        "\"access_token_ttl_seconds\": 0, \"refresh_token_ttl_seconds\": 0}, \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": " +
+        "\"2024-01-01T00:00:00Z\"}"
     )
     val result = api().getBlueprint("sample-arg")
     assertNotNull(result)
@@ -73,10 +75,11 @@ class AgentsTest : TestBase() {
       "PATCH",
       "/agents/blueprints/sample-arg",
       200,
-      "{\"object\": \"agent_blueprint\", \"id\": \"sample\", \"name\": \"sample\", \"description\": null, \"permissions\": [], " +
-        "\"invocable_by\": {\"role_slugs\": [], \"organization_ids\": []}, \"invocable_as\": {\"instance_types\": []}, " +
-        "\"session_settings\": {\"max_age_seconds\": 0, \"access_token_ttl_seconds\": 0, \"refresh_token_ttl_seconds\": 0}, " +
-        "\"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+      "{\"object\": \"agent_blueprint\", \"id\": \"sample\", \"name\": \"sample\", \"description\": null, \"permissions_enforcement\": " +
+        "\"rbac\", \"allowed_auth_methods\": [], \"permissions\": [], \"scoped_permissions\": [], \"invocable_by\": {\"role_slugs\": [], " +
+        "\"organization_ids\": []}, \"invocable_as\": {\"instance_types\": []}, \"session_settings\": {\"max_age_seconds\": 0, " +
+        "\"access_token_ttl_seconds\": 0, \"refresh_token_ttl_seconds\": 0}, \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": " +
+        "\"2024-01-01T00:00:00Z\"}"
     )
     val result = api().updateBlueprint("sample-arg")
     assertNotNull(result)
@@ -154,6 +157,13 @@ class AgentsTest : TestBase() {
         .withRequestBody(matchingJsonPath("\$.type"))
         .withRequestBody(matchingJsonPath("\$.credential"))
     )
+  }
+
+  @Test
+  fun `listRegistrations returns a typed response`() {
+    stubResponse("GET", "/agents/registrations", 200, "{\"data\": [], \"list_metadata\": {\"before\": null, \"after\": null}}")
+    val result = api().listRegistrations()
+    assertNotNull(result)
   }
 
   @Test

@@ -3,6 +3,8 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.workos.types.AgentBlueprintAllowedAuthMethods
+import com.workos.types.AgentBlueprintPermissionsEnforcement
 import java.time.OffsetDateTime
 
 /** AgentBlueprint model. */
@@ -19,9 +21,22 @@ data class AgentBlueprint(
   @JsonProperty("description")
   val description: String?,
 
-  /** Permission slugs forming the ceiling on what sessions minted from this blueprint may do. */
+  /** How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. */
+  @JsonProperty("permissions_enforcement")
+  val permissionsEnforcement: AgentBlueprintPermissionsEnforcement,
+
+  /** Authorization methods that may mint grants or sessions for this blueprint, within what the environment allows: `api_key`, `mcp`, `ema`, and/or `agent_registration`. */
+  @JsonProperty("allowed_auth_methods")
+  val allowedAuthMethods: List<AgentBlueprintAllowedAuthMethods>,
+
+  /** Deprecated: use `scoped_permissions`. Slugs of every permission in the ceiling, across all instance types. */
   @JsonProperty("permissions")
+  @Deprecated("Deprecated. use `scoped_permissions`.")
   val permissions: List<String>,
+
+  /** Permissions forming the ceiling on what sessions minted from this blueprint may do, with the instance types that receive each one. */
+  @JsonProperty("scoped_permissions")
+  val scopedPermissions: List<AgentBlueprintScopedPermission>,
 
   /** Who may mint sessions from this blueprint. */
   @JsonProperty("invocable_by")
