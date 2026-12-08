@@ -26,21 +26,22 @@ private val TIMEOUT: Duration = Duration.ofSeconds(10)
 /**
  * An [IdentityTokenProvider] for AWS. It calls STS `GetWebIdentityToken`
  * with the workload's own AWS credentials, found through the AWS SDK's
- * default credential chain, and returns the token issued for [audience].
+ * default credential chain, and returns the token.
  *
  * The workload's role needs permission for `sts:GetWebIdentityToken`, and the
- * account needs outbound web identity federation enabled. The audience for
- * WorkOS is the audience of the client, `urn:workos:client:<client_id>`,
- * which WorkOS sets from the client ID.
+ * account needs outbound web identity federation enabled. The token is
+ * issued for the audience that the credentials pass on each call: the
+ * audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
+ * from the client ID. You do not set the audience.
  *
  * Kotlin usage:
  * ```kotlin
- * val provider = awsSts("urn:workos:client:client_123", region = "us-east-1")
+ * val provider = awsSts(region = "us-east-1")
  * ```
  *
  * Java usage:
  * ```java
- * AwsStsProvider provider = AwsSts.awsSts("urn:workos:client:client_123", "us-east-1");
+ * AwsStsProvider provider = AwsSts.awsSts("us-east-1");
  * ```
  *
  * The STS client is built once, here, and always uses a regional endpoint.
@@ -53,21 +54,15 @@ private val TIMEOUT: Duration = Duration.ofSeconds(10)
  * credentials that use it, and [close][AwsStsProvider.close] a provider that
  * is no longer used.
  *
- * @param audience the audience the token is issued for.
  * @param region the AWS region whose STS endpoint to call. When left out, the AWS SDK's
  *   own region lookup is used (`AWS_REGION`, the shared config file, instance metadata).
  * @throws IllegalStateException when no region is given and the AWS SDK cannot find one,
  *   or when the region is the global one.
  */
 @JvmOverloads
-fun awsSts(
-  audience: String,
-  region: String? = null
-): AwsStsProvider {
-  // Checked before the client is built, so a refused audience leaves no client behind.
-  require(audience.isNotBlank()) { "audience is required" }
+fun awsSts(region: String? = null): AwsStsProvider {
   val client = stsClient(region)
-  return AwsStsProvider(audience, { client.getWebIdentityToken(it) }, client::close)
+  return AwsStsProvider({ client.getWebIdentityToken(it) }, client::close)
 }
 
 /**
@@ -79,33 +74,30 @@ fun awsSts(
  * and not when the provider is garbage collected.
  */
 class AwsStsProvider internal constructor(
-  audience: String,
   private val sts: WebIdentityTokenCall,
   private val closeClient: () -> Unit
 ) : IdentityTokenProvider,
   AutoCloseable {
-  init {
-    require(audience.isNotBlank()) { "audience is required" }
-  }
-
-  // DurationSeconds is left unset, so STS applies its default lifetime.
-  private val request: GetWebIdentityTokenRequest =
-    GetWebIdentityTokenRequest
-      .builder()
-      .audience(audience)
-      .signingAlgorithm(SIGNING_ALGORITHM)
-      .build()
-
   private val closed = AtomicBoolean(false)
 
   /**
-   * Ask STS for a token. Makes one STS request.
+   * Ask STS for a token issued for [audience]. Makes one STS request.
    *
+   * @param audience the audience the token is issued for. The credentials pass the audience of the client.
+   * @throws IllegalArgumentException when [audience] is blank.
    * @throws IllegalStateException when STS refuses or cannot be reached, with a message that
    *   names `sts:GetWebIdentityToken`, or when the provider is closed.
    */
-  override fun getToken(): String {
+  override fun getToken(audience: String): String {
     check(!closed.get()) { "This awsSts provider is closed. Build a new one with awsSts." }
+    require(audience.isNotBlank()) { "audience is required" }
+    // DurationSeconds is left unset, so STS applies its default lifetime.
+    val request =
+      GetWebIdentityTokenRequest
+        .builder()
+        .audience(audience)
+        .signingAlgorithm(SIGNING_ALGORITHM)
+        .build()
     val token =
       try {
         sts.getWebIdentityToken(request).webIdentityToken()
@@ -133,10 +125,9 @@ internal fun interface WebIdentityTokenCall {
 /** [awsSts] over a given STS call, for tests. Hidden from Java. */
 @JvmSynthetic
 internal fun awsSts(
-  audience: String,
   closeClient: () -> Unit = {},
   sts: WebIdentityTokenCall
-): AwsStsProvider = AwsStsProvider(audience, sts, closeClient)
+): AwsStsProvider = AwsStsProvider(sts, closeClient)
 
 /**
  * The builder of the STS client for [region], or for the region the AWS SDK

@@ -21,17 +21,16 @@ import com.workos.workloadidentity.WorkloadIdentityCredentials
 import com.workos.workloadidentity.gcp.gcpMetadata
 
 val credentials = WorkloadIdentityCredentials(
-  identityTokenProvider = gcpMetadata("urn:workos:client:client_123"),
+  identityTokenProvider = gcpMetadata(),
   clientId = "client_123",
-  tokenUrl = "https://auth.example.com/oauth2/token",
   environmentId = "environment_123",
 )
 val workos = WorkloadIdentity.client(credentials)
 ```
 
-The argument is the audience the token is issued for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+The provider requests the token for the audience of the client, `urn:workos:client:<client_id>`. The credentials make this value from `clientId` and pass it to the provider, so you do not set an audience.
 
-It works wherever the metadata server is reachable: Compute Engine, GKE, Cloud Run, Cloud Functions and App Engine. From Java, the factory is `GcpMetadata.gcpMetadata(audience)`.
+It works wherever the metadata server is reachable: Compute Engine, GKE, Cloud Run, Cloud Functions and App Engine. From Java, the factory is `GcpMetadata.gcpMetadata()`.
 
 The request to the metadata server never goes through a proxy, whatever the JVM's proxy settings are. That server exists only inside the workload's own VM or container, so a proxy cannot reach it.
 

@@ -31,6 +31,9 @@ import java.time.Duration
 import java.util.Optional
 import java.util.concurrent.atomic.AtomicInteger
 
+/** The audience that the credentials pass: the audience of the client. */
+private const val AUDIENCE = "urn:workos:client:client_123"
+
 /**
  * Conformance cases WIF-AWS-01 and WIF-AWS-02, and the rules for the provider's STS client: one request per call,
  * a limit on connecting and on the whole request, and a client that can be closed. Nothing here reaches AWS: the
@@ -53,7 +56,7 @@ class WIFAwsStsTest {
         .endpointOverride(endpoint)
         .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("test-access-key", "test-secret-key")))
         .build()
-    return awsSts("urn:workos:client:client_123", closeClient = client::close) { client.getWebIdentityToken(it) }
+    return awsSts(closeClient = client::close) { client.getWebIdentityToken(it) }
   }
 
   /** Run [block] against a local stand-in for STS that answers every request with the error [code] and counts them. */
@@ -119,12 +122,12 @@ class WIFAwsStsTest {
   fun `WIF-AWS-01 calls GetWebIdentityToken with the audience and RS256 and returns the token`() {
     val requests = mutableListOf<GetWebIdentityTokenRequest>()
     val provider =
-      awsSts("urn:workos:client:client_123") { request ->
+      awsSts { request ->
         requests += request
         GetWebIdentityTokenResponse.builder().webIdentityToken("aws-jwt").build()
       }
 
-    val token = provider.getToken()
+    val token = provider.getToken(AUDIENCE)
 
     assertEquals("aws-jwt", token)
     val request = requests.single()
@@ -166,7 +169,7 @@ class WIFAwsStsTest {
     for ((status, code) in refusals) {
       withStsAnswering(status, code) { endpoint, requests ->
         providerAt(endpoint).use { provider ->
-          val error = assertThrows(IllegalStateException::class.java) { provider.getToken() }
+          val error = assertThrows(IllegalStateException::class.java) { provider.getToken(AUDIENCE) }
 
           assertEquals("sts:GetWebIdentityToken failed with $code (HTTP $status).", error.message)
           assertEquals(1, requests.get(), "STS requests made by one provider call that got HTTP $status $code")
@@ -189,7 +192,7 @@ class WIFAwsStsTest {
       val builder = stsClientBuilder("us-east-1", requestTimeout = Duration.ofMillis(300))
       providerAt(URI.create("http://127.0.0.1:${silent.localPort}"), builder).use { provider ->
         val started = System.nanoTime()
-        val error = assertThrows(IllegalStateException::class.java) { provider.getToken() }
+        val error = assertThrows(IllegalStateException::class.java) { provider.getToken(AUDIENCE) }
         val elapsed = Duration.ofNanos(System.nanoTime() - started)
 
         assertEquals("sts:GetWebIdentityToken failed: ApiCallTimeoutException.", error.message)
@@ -208,7 +211,7 @@ class WIFAwsStsTest {
       val limit = Duration.ofSeconds(3)
       providerAt(URI.create("http://127.0.0.1:$port"), stsClientBuilder("us-east-1", connectTimeout = limit)).use { provider ->
         val started = System.nanoTime()
-        val error = assertThrows(IllegalStateException::class.java) { provider.getToken() }
+        val error = assertThrows(IllegalStateException::class.java) { provider.getToken(AUDIENCE) }
         val elapsed = Duration.ofNanos(System.nanoTime() - started)
 
         assertTrue(
@@ -226,28 +229,28 @@ class WIFAwsStsTest {
     val closes = AtomicInteger()
     val calls = AtomicInteger()
     val provider =
-      awsSts("urn:workos:client:client_123", closeClient = { closes.incrementAndGet() }) {
+      awsSts(closeClient = { closes.incrementAndGet() }) {
         calls.incrementAndGet()
         GetWebIdentityTokenResponse.builder().webIdentityToken("aws-jwt").build()
       }
-    assertEquals("aws-jwt", provider.getToken())
+    assertEquals("aws-jwt", provider.getToken(AUDIENCE))
 
     provider.close()
     provider.close()
 
     assertEquals(1, closes.get())
-    val error = assertThrows(IllegalStateException::class.java) { provider.getToken() }
+    val error = assertThrows(IllegalStateException::class.java) { provider.getToken(AUDIENCE) }
     assertTrue(error.message.orEmpty().contains("closed"), "unexpected message: ${error.message}")
     assertEquals(1, calls.get())
   }
 
   @Test
   fun `the provider built for a region can be closed`() {
-    val provider: AutoCloseable = awsSts("urn:workos:client:client_123", region = "us-east-1")
+    val provider: AutoCloseable = awsSts(region = "us-east-1")
 
     provider.close()
 
-    val error = assertThrows(IllegalStateException::class.java) { (provider as IdentityTokenProvider).getToken() }
+    val error = assertThrows(IllegalStateException::class.java) { (provider as IdentityTokenProvider).getToken(AUDIENCE) }
     assertTrue(error.message.orEmpty().contains("closed"), "unexpected message: ${error.message}")
   }
 
@@ -281,9 +284,9 @@ class WIFAwsStsTest {
             .build()
         ).message("User is not authorized to perform: sts:GetWebIdentityToken")
         .build()
-    val provider = awsSts("urn:workos:client:client_123") { throw denied }
+    val provider = awsSts { throw denied }
 
-    val error = assertThrows(IllegalStateException::class.java) { provider.getToken() }
+    val error = assertThrows(IllegalStateException::class.java) { provider.getToken(AUDIENCE) }
 
     val message = error.message.orEmpty()
     assertTrue(message.contains("sts:GetWebIdentityToken"), "unexpected message: $message")
@@ -294,18 +297,26 @@ class WIFAwsStsTest {
 
   @Test
   fun `WIF-AWS-02 a client-side AWS failure and an empty token are provider errors that name the call`() {
-    val unreachable = awsSts("urn:workos:client:client_123") { throw SdkClientException.create("Unable to load credentials") }
-    val clientError = assertThrows(IllegalStateException::class.java) { unreachable.getToken() }
+    val unreachable = awsSts { throw SdkClientException.create("Unable to load credentials") }
+    val clientError = assertThrows(IllegalStateException::class.java) { unreachable.getToken(AUDIENCE) }
     assertTrue(clientError.message.orEmpty().contains("sts:GetWebIdentityToken"))
 
-    val empty = awsSts("urn:workos:client:client_123") { GetWebIdentityTokenResponse.builder().build() }
-    val noToken = assertThrows(IllegalStateException::class.java) { empty.getToken() }
+    val empty = awsSts { GetWebIdentityTokenResponse.builder().build() }
+    val noToken = assertThrows(IllegalStateException::class.java) { empty.getToken(AUDIENCE) }
     assertTrue(noToken.message.orEmpty().contains("sts:GetWebIdentityToken"))
   }
 
   @Test
-  fun `an empty audience is rejected when the provider is built`() {
-    assertThrows(IllegalArgumentException::class.java) { awsSts(" ") { GetWebIdentityTokenResponse.builder().build() } }
-    assertThrows(IllegalArgumentException::class.java) { awsSts(" ", region = "us-east-1") }
+  fun `an empty audience is rejected before any STS call`() {
+    val calls = AtomicInteger()
+    val provider =
+      awsSts {
+        calls.incrementAndGet()
+        GetWebIdentityTokenResponse.builder().build()
+      }
+
+    assertThrows(IllegalArgumentException::class.java) { provider.getToken(" ") }
+
+    assertEquals(0, calls.get())
   }
 }

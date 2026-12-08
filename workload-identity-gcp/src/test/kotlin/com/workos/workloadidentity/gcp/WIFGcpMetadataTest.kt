@@ -39,13 +39,13 @@ import java.util.concurrent.atomic.AtomicInteger
  * metadata server, and the error for a metadata server that cannot be reached.
  */
 class WIFGcpMetadataTest {
-  private fun provider(audience: String = "urn:workos:client:client_123") = gcpMetadata(audience, metadata.baseUrl())
+  private fun provider() = gcpMetadata(metadata.baseUrl())
 
   @Test
   fun `WIF-GCP-01 gets the metadata identity URL with the encoded audience and format=full and the metadata header`() {
     metadata.stubFor(get(urlPathEqualTo(IDENTITY_PATH)).willReturn(aResponse().withStatus(200).withBody("gcp-jwt\n")))
 
-    val token = provider().getToken()
+    val token = provider().getToken(AUDIENCE)
 
     assertEquals("gcp-jwt", token)
     val request = metadata.findAll(anyRequestedFor(anyUrl())).single()
@@ -58,7 +58,7 @@ class WIFGcpMetadataTest {
   fun `a space in the audience is percent-encoded and not written as a plus sign`() {
     metadata.stubFor(get(urlPathEqualTo(IDENTITY_PATH)).willReturn(aResponse().withStatus(200).withBody("gcp-jwt")))
 
-    provider("my audience+1").getToken()
+    provider().getToken("my audience+1")
 
     assertEquals(
       "$IDENTITY_PATH?audience=my%20audience%2B1&format=full",
@@ -70,7 +70,7 @@ class WIFGcpMetadataTest {
   fun `WIF-GCP-02 a 404 is an error that names the status`() {
     metadata.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(404).withBody("not found")))
 
-    val error = assertThrows(IOException::class.java) { provider().getToken() }
+    val error = assertThrows(IOException::class.java) { provider().getToken(AUDIENCE) }
 
     assertTrue(error.message.orEmpty().contains("404"))
   }
@@ -79,7 +79,7 @@ class WIFGcpMetadataTest {
   fun `WIF-GCP-02 an empty body is an error`() {
     metadata.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(200).withBody(" \n")))
 
-    assertThrows(IOException::class.java) { provider().getToken() }
+    assertThrows(IOException::class.java) { provider().getToken(AUDIENCE) }
   }
 
   @Test
@@ -89,7 +89,7 @@ class WIFGcpMetadataTest {
     )
     elsewhere.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(200).withBody("redirected-jwt")))
 
-    assertThrows(IOException::class.java) { provider().getToken() }
+    assertThrows(IOException::class.java) { provider().getToken(AUDIENCE) }
 
     assertEquals(1, metadata.findAll(anyRequestedFor(anyUrl())).size)
     assertEquals(0, elsewhere.findAll(anyRequestedFor(anyUrl())).size)
@@ -120,7 +120,7 @@ class WIFGcpMetadataTest {
 
     val token =
       try {
-        provider().getToken()
+        provider().getToken(AUDIENCE)
       } finally {
         ProxySelector.setDefault(original)
       }
@@ -132,16 +132,18 @@ class WIFGcpMetadataTest {
   }
 
   @Test
-  fun `an empty audience is rejected when the provider is built`() {
-    assertThrows(IllegalArgumentException::class.java) { gcpMetadata(" ") }
+  fun `an empty audience is rejected before any request`() {
+    assertThrows(IllegalArgumentException::class.java) { provider().getToken(" ") }
+
+    assertEquals(0, metadata.findAll(anyRequestedFor(anyUrl())).size)
   }
 
   @Test
   fun `a metadata host name that does not resolve is an error that names the host`() {
     // The top-level domain `invalid` is reserved and never resolves.
-    val provider = gcpMetadata("urn:workos:client:client_123", "http://metadata.invalid")
+    val provider = gcpMetadata("http://metadata.invalid")
 
-    val error = assertThrows(IOException::class.java) { provider.getToken() }
+    val error = assertThrows(IOException::class.java) { provider.getToken(AUDIENCE) }
 
     assertEquals(
       "The GCP metadata server could not be reached: metadata.invalid could not be resolved. " +
@@ -155,9 +157,9 @@ class WIFGcpMetadataTest {
   fun `a refused connection to the metadata server is an error that says so`() {
     // Nothing listens on a port that was just closed.
     val port = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
-    val provider = gcpMetadata("urn:workos:client:client_123", "http://127.0.0.1:$port")
+    val provider = gcpMetadata("http://127.0.0.1:$port")
 
-    val error = assertThrows(IOException::class.java) { provider.getToken() }
+    val error = assertThrows(IOException::class.java) { provider.getToken(AUDIENCE) }
 
     assertEquals(
       "The GCP metadata server could not be reached: connection refused. " +
@@ -171,9 +173,9 @@ class WIFGcpMetadataTest {
   fun `a metadata server that does not answer in time is an error that gives the timeout`() {
     // The operating system completes the connection, and nothing ever accepts it or answers.
     ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { silent ->
-      val provider = gcpMetadata("urn:workos:client:client_123", "http://127.0.0.1:${silent.localPort}", Duration.ofMillis(250))
+      val provider = gcpMetadata("http://127.0.0.1:${silent.localPort}", Duration.ofMillis(250))
 
-      val error = assertThrows(IOException::class.java) { provider.getToken() }
+      val error = assertThrows(IOException::class.java) { provider.getToken(AUDIENCE) }
 
       assertEquals(
         "The GCP metadata server could not be reached: timed out after 0.25 seconds. " +
@@ -219,6 +221,9 @@ class WIFGcpMetadataTest {
 
   companion object {
     private const val IDENTITY_PATH = "/computeMetadata/v1/instance/service-accounts/default/identity"
+
+    /** The audience that the credentials pass: the audience of the client. */
+    private const val AUDIENCE = "urn:workos:client:client_123"
 
     /** Stands in for the metadata server. */
     @RegisterExtension

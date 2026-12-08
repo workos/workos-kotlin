@@ -32,6 +32,12 @@ private const val GRANT_TYPE = "urn:ietf:params:oauth:grant-type:jwt-bearer"
 
 private const val DEFAULT_RESOURCE = "https://api.workos.com"
 
+/** The token endpoint of WorkOS. One endpoint serves every environment. */
+private const val DEFAULT_TOKEN_URL = "https://signin.workos.com/oauth2/token"
+
+/** The server puts this text before the client ID to make the audience of a client. */
+private const val AUDIENCE_PREFIX = "urn:workos:client:"
+
 /** Lifetime assumed when the token response has no usable `expires_in`. */
 private const val DEFAULT_LIFETIME_SECONDS = 300.0
 
@@ -74,7 +80,6 @@ private val ABSOLUTE_HTTPS_URL = Regex("^https://[^/\\\\?#]", RegexOption.IGNORE
  *   WorkloadIdentityCredentials(
  *     identityTokenProvider = tokenFile("/run/workos/identity-token"),
  *     clientId = "client_123",
- *     tokenUrl = "https://auth.example.com/oauth2/token",
  *     environmentId = "environment_123"
  *   )
  * val workos = WorkloadIdentity.client(credentials)
@@ -84,10 +89,20 @@ private val ABSOLUTE_HTTPS_URL = Regex("^https://[^/\\\\?#]", RegexOption.IGNORE
  * variable. The configuration cannot change after construction; build a new
  * instance to change it.
  *
- * `tokenUrl` must be an absolute `https` URL. The exchange sends the
- * workload's identity token and receives the access token, so an `http` URL
- * is refused, also for `localhost` and loopback addresses, and no setting
- * allows one. A URL that carries a user name or a password is refused too.
+ * The server accepts an identity token only when its audience is the
+ * audience of the client, `urn:workos:client:<client_id>`. The credentials
+ * make this value from `clientId` and pass it to the identity token provider
+ * on every call. A provider that asks its platform for a token requests the
+ * token for that audience, so you do not write the audience in your code.
+ * The value is also in [audience], for a token that something else makes.
+ *
+ * `tokenUrl` is optional. When it is not set, the exchange goes to
+ * `https://signin.workos.com/oauth2/token`, which serves every environment.
+ * A value that you set must be an absolute `https` URL. The exchange sends
+ * the workload's identity token and receives the access token, so an `http`
+ * URL is refused, also for `localhost` and loopback addresses, and no
+ * setting allows one. A URL that carries a user name or a password is
+ * refused too.
  *
  * `environmentId` is optional and is set only in code: no environment
  * variable is read for it. The server binds the application to exactly one
@@ -106,9 +121,9 @@ private val ABSOLUTE_HTTPS_URL = Regex("^https://[^/\\\\?#]", RegexOption.IGNORE
  * custom trust store, pass an `OkHttpClient` that has those settings as
  * `httpClient`.
  *
- * @throws WorkloadIdentityException with code `invalid_configuration` when a
- *   required setting is missing, or when `tokenUrl` is not an absolute `https`
- *   URL or carries a user name or a password.
+ * @throws WorkloadIdentityException with code `invalid_configuration` when
+ *   `clientId` is missing, or when `tokenUrl` is not an absolute `https` URL
+ *   or carries a user name or a password.
  */
 class WorkloadIdentityCredentials internal constructor(
   private val identityTokenProvider: IdentityTokenProvider,
@@ -128,12 +143,12 @@ class WorkloadIdentityCredentials internal constructor(
    *
    * @param identityTokenProvider returns the workload's identity token. See [tokenFile], [tokenEnv], or pass a lambda.
    * @param clientId the M2M application's client ID. Required, and set only here: no environment variable is read
-   *   for it.
-   * @param tokenUrl the token exchange endpoint. Required: there is no built-in default, and no environment
-   *   variable is read for it. It must be an absolute `https` URL, such as
-   *   `https://auth.example.com/oauth2/token`: the exchange sends the workload's identity token and receives the
-   *   access token. An `http` URL is refused, also for `localhost` and loopback addresses. A URL that carries a
-   *   user name or a password is refused too.
+   *   for it. The audience that the identity token must have comes from it. See [audience].
+   * @param tokenUrl the token exchange endpoint. Optional: when it is not set, or is empty, it is
+   *   `https://signin.workos.com/oauth2/token`, which serves every environment. No environment variable is read
+   *   for it. A value that you set must be an absolute `https` URL: the exchange sends the workload's identity
+   *   token and receives the access token. An `http` URL is refused, also for `localhost` and loopback addresses.
+   *   A URL that carries a user name or a password is refused too.
    * @param environmentId the WorkOS environment ID. Optional, and set only here: no environment variable is read
    *   for it. When set, it is sent as the `x-url-environment-id` header on every API request. The server takes the
    *   environment from the application, which is bound to exactly one, so the header selects nothing: setting it
@@ -177,9 +192,21 @@ class WorkloadIdentityCredentials internal constructor(
   @JvmField
   val clientId: String = required(clientId, "clientId")
 
-  /** The token exchange endpoint, an absolute `https` URL with no user name and no password. */
+  /**
+   * The audience that the identity token must have: `urn:workos:client:` and then [clientId]. WorkOS sets this
+   * value from the client ID and refuses a token that has any other audience. The credentials pass it to the
+   * identity token provider on every call. Use it when something else makes the token, such as a sidecar or a CI
+   * step that writes the file that [tokenFile] reads.
+   */
   @JvmField
-  val tokenUrl: String = required(tokenUrl, "tokenUrl")
+  val audience: String = AUDIENCE_PREFIX + this.clientId
+
+  /**
+   * The token exchange endpoint, an absolute `https` URL with no user name and no password. It is
+   * `https://signin.workos.com/oauth2/token` when none was set.
+   */
+  @JvmField
+  val tokenUrl: String = tokenUrl?.takeIf { it.isNotBlank() } ?: DEFAULT_TOKEN_URL
 
   /**
    * The WorkOS environment ID, or `null` when none is set. When set, it is sent as the `x-url-environment-id`
@@ -408,7 +435,7 @@ class WorkloadIdentityCredentials internal constructor(
   private fun attemptExchange(): AttemptResult {
     val provided: String? =
       try {
-        identityTokenProvider.getToken()
+        identityTokenProvider.getToken(audience)
       } catch (e: InterruptedException) {
         throw e
       } catch (e: Exception) {
@@ -566,7 +593,6 @@ class WorkloadIdentityCredentials internal constructor(
    * WorkloadIdentityCredentials credentials = WorkloadIdentityCredentials.builder()
    *     .identityTokenProvider(IdentityTokenProviders.tokenFile("/run/workos/identity-token"))
    *     .clientId("client_123")
-   *     .tokenUrl("https://auth.example.com/oauth2/token")
    *     .environmentId("environment_123")
    *     .build();
    * ```
@@ -587,9 +613,10 @@ class WorkloadIdentityCredentials internal constructor(
     fun clientId(clientId: String): Builder = apply { this.clientId = clientId }
 
     /**
-     * Set the token exchange endpoint (required). There is no default, and no environment variable is read for it.
-     * It must be an absolute `https` URL; an `http` URL is refused, also for `localhost` and loopback addresses.
-     * A URL that carries a user name or a password is refused too.
+     * Set the token exchange endpoint. Optional: the default is `https://signin.workos.com/oauth2/token`, which
+     * serves every environment. No environment variable is read for it. It must be an absolute `https` URL; an
+     * `http` URL is refused, also for `localhost` and loopback addresses. A URL that carries a user name or a
+     * password is refused too.
      */
     fun tokenUrl(tokenUrl: String): Builder = apply { this.tokenUrl = tokenUrl }
 
@@ -616,9 +643,9 @@ class WorkloadIdentityCredentials internal constructor(
 
     /**
      * Build the credentials. Throws [WorkloadIdentityException] with code
-     * `invalid_configuration` when a required setting is missing, or when the
-     * token URL is not an absolute `https` URL or carries a user name or a
-     * password.
+     * `invalid_configuration` when the identity token provider or the client
+     * ID is missing, or when the token URL is not an absolute `https` URL or
+     * carries a user name or a password.
      */
     fun build(): WorkloadIdentityCredentials {
       val provider =

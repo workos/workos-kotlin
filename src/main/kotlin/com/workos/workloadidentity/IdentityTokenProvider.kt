@@ -14,8 +14,15 @@ import java.nio.file.Paths
  * Any lambda works, in Kotlin and in Java:
  *
  * ```kotlin
- * val provider = IdentityTokenProvider { fetchJwtFromMyPlatform() }
+ * val provider = IdentityTokenProvider { audience -> fetchJwtFromMyPlatform(audience) }
  * ```
+ *
+ * The credentials pass the audience that the token must have: the audience
+ * of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the
+ * client ID. The server refuses a token that has any other audience. A
+ * provider that asks its platform for a token requests the token for this
+ * audience. A provider that returns a token that something else made, such
+ * as [tokenFile] and [tokenEnv], does not use it.
  *
  * The provider is called once per exchange attempt. It should not cache
  * beyond what its platform already does, and it must not retry: the SDK
@@ -26,9 +33,13 @@ import java.nio.file.Paths
  * so a token read from a response body or a file can keep its final newline.
  */
 fun interface IdentityTokenProvider {
-  /** Return the identity token. Throw when it cannot be obtained. */
+  /**
+   * Return the identity token. Throw when it cannot be obtained.
+   *
+   * @param audience the audience that the token must have. See [WorkloadIdentityCredentials.audience].
+   */
   @Throws(Exception::class)
-  fun getToken(): String
+  fun getToken(audience: String): String
 }
 
 /**

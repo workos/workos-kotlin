@@ -21,17 +21,16 @@ import com.workos.workloadidentity.WorkloadIdentityCredentials
 import com.workos.workloadidentity.aws.awsSts
 
 val credentials = WorkloadIdentityCredentials(
-  identityTokenProvider = awsSts("urn:workos:client:client_123", region = "us-east-1"),
+  identityTokenProvider = awsSts(region = "us-east-1"),
   clientId = "client_123",
-  tokenUrl = "https://auth.example.com/oauth2/token",
   environmentId = "environment_123",
 )
 val workos = WorkloadIdentity.client(credentials)
 ```
 
-The first argument is the audience the token is issued for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+The provider requests the token for the audience of the client, `urn:workos:client:<client_id>`. The credentials make this value from `clientId` and pass it to the provider, so you do not set an audience.
 
-The role needs permission for `sts:GetWebIdentityToken`, and the account needs outbound web identity federation enabled. The region is optional when the AWS SDK can find one. This is the only WorkOS artifact that depends on the AWS SDK. From Java, the factory is `AwsSts.awsSts(audience, region)`.
+The role needs permission for `sts:GetWebIdentityToken`, and the account needs outbound web identity federation enabled. The region is optional when the AWS SDK can find one. This is the only WorkOS artifact that depends on the AWS SDK. From Java, the factory is `AwsSts.awsSts(region)`.
 
 Each call to the provider makes one STS request, with 10 seconds to connect and 10 seconds for the whole request. The AWS SDK's own retries are switched off for the provider's STS client, because the WorkOS SDK calls the provider again when an exchange attempt fails.
 

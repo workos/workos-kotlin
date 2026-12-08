@@ -42,7 +42,7 @@ class WIFGitHubActionsTest {
   fun `WIF-GHA-01 gets the request URL with the encoded audience appended and the request token as a bearer`() {
     stubToken("""{"count": 1337, "value": "gha-jwt"}""")
 
-    val token = githubActions("urn:workos:client:client_123", environment()).getToken()
+    val token = githubActions(environment()).getToken("urn:workos:client:client_123")
 
     assertEquals("gha-jwt", token)
     val request = runner.findAll(anyRequestedFor(anyUrl())).single()
@@ -57,7 +57,7 @@ class WIFGitHubActionsTest {
   fun `WIF-GHA-01 a request URL with no query string gets one`() {
     stubToken("""{"value":"gha-jwt"}""")
 
-    val token = githubActions("urn:workos:audience/one", environment(url = "${runner.baseUrl()}/token")).getToken()
+    val token = githubActions(environment(url = "${runner.baseUrl()}/token")).getToken("urn:workos:audience/one")
 
     assertEquals("gha-jwt", token)
     assertEquals("/token?audience=urn%3Aworkos%3Aaudience%2Fone", runner.findAll(anyRequestedFor(anyUrl())).single().url)
@@ -67,7 +67,7 @@ class WIFGitHubActionsTest {
   fun `a space in the audience is percent-encoded and not written as a plus sign`() {
     stubToken("""{"value":"gha-jwt"}""")
 
-    githubActions("my audience+1", environment(url = "${runner.baseUrl()}/token")).getToken()
+    githubActions(environment(url = "${runner.baseUrl()}/token")).getToken("my audience+1")
 
     assertEquals("/token?audience=my%20audience%2B1", runner.findAll(anyRequestedFor(anyUrl())).single().url)
   }
@@ -77,7 +77,7 @@ class WIFGitHubActionsTest {
     stubToken("""{"value": "gha-jwt"}""")
 
     for (env in listOf(environment(url = null), environment(requestToken = null), environment(url = ""), environment(requestToken = ""))) {
-      val error = assertThrows(IllegalStateException::class.java) { githubActions("urn:workos:client:client_123", env).getToken() }
+      val error = assertThrows(IllegalStateException::class.java) { githubActions(env).getToken("urn:workos:client:client_123") }
       assertTrue(error.message.orEmpty().contains("permissions: id-token: write"), "unexpected message: ${error.message}")
     }
 
@@ -93,7 +93,7 @@ class WIFGitHubActionsTest {
     for (ending in endings) {
       val error =
         assertThrows(IllegalStateException::class.java) {
-          githubActions("urn:workos:client:client_123", environment(requestToken = "s3cr3t$ending")).getToken()
+          githubActions(environment(requestToken = "s3cr3t$ending")).getToken("urn:workos:client:client_123")
         }
       assertTrue(error.message.orEmpty().contains("ACTIONS_ID_TOKEN_REQUEST_TOKEN"), "unexpected message: ${error.message}")
       assertFalse(error.toString().contains("s3cr3t"), "the error quotes the request token")
@@ -107,7 +107,7 @@ class WIFGitHubActionsTest {
   fun `a failing endpoint is an error that names the status and never the request token`() {
     runner.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(404).withBody("""{"value": "not-a-token"}""")))
 
-    val error = assertThrows(IOException::class.java) { githubActions("urn:workos:client:client_123", environment()).getToken() }
+    val error = assertThrows(IOException::class.java) { githubActions(environment()).getToken("urn:workos:client:client_123") }
 
     assertTrue(error.message.orEmpty().contains("404"))
     assertFalse(error.message.orEmpty().contains("gha-request-token"))
@@ -116,17 +116,17 @@ class WIFGitHubActionsTest {
   @Test
   fun `a response with no value and a redirect are errors and the redirect is not followed`() {
     stubToken("""{"count": 1}""")
-    assertThrows(IOException::class.java) { githubActions("urn:workos:client:client_123", environment()).getToken() }
+    assertThrows(IOException::class.java) { githubActions(environment()).getToken("urn:workos:client:client_123") }
 
     stubToken("""{"value": ""}""")
-    assertThrows(IOException::class.java) { githubActions("urn:workos:client:client_123", environment()).getToken() }
+    assertThrows(IOException::class.java) { githubActions(environment()).getToken("urn:workos:client:client_123") }
 
     runner.resetAll()
     runner.stubFor(
       get(urlPathEqualTo("/token")).willReturn(aResponse().withStatus(302).withHeader("Location", "${runner.baseUrl()}/elsewhere"))
     )
     runner.stubFor(get(urlPathEqualTo("/elsewhere")).willReturn(aResponse().withStatus(200).withBody("""{"value": "redirected"}""")))
-    assertThrows(IOException::class.java) { githubActions("urn:workos:client:client_123", environment()).getToken() }
+    assertThrows(IOException::class.java) { githubActions(environment()).getToken("urn:workos:client:client_123") }
     assertEquals(0, runner.findAll(anyRequestedFor(urlPathEqualTo("/elsewhere"))).size)
   }
 
@@ -174,8 +174,12 @@ class WIFGitHubActionsTest {
   }
 
   @Test
-  fun `an empty audience is rejected when the provider is built`() {
-    assertThrows(IllegalArgumentException::class.java) { githubActions(" ") }
+  fun `an empty audience is rejected before any request`() {
+    stubToken("""{"value": "gha-jwt"}""")
+
+    assertThrows(IllegalArgumentException::class.java) { githubActions(environment()).getToken(" ") }
+
+    assertEquals(0, runner.findAll(anyRequestedFor(anyUrl())).size)
   }
 
   companion object {

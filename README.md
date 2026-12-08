@@ -134,9 +134,8 @@ import com.workos.workloadidentity.WorkloadIdentityCredentials
 import com.workos.workloadidentity.githubactions.githubActions
 
 val credentials = WorkloadIdentityCredentials(
-  identityTokenProvider = githubActions("urn:workos:client:client_123"),
+  identityTokenProvider = githubActions(),
   clientId = "client_123",
-  tokenUrl = "https://auth.example.com/oauth2/token",
   environmentId = "environment_123",
 )
 val workos = WorkloadIdentity.client(credentials)
@@ -144,24 +143,32 @@ val workos = WorkloadIdentity.client(credentials)
 workos.organizations.list()
 ```
 
-| Setting                 | Required | Default                  | Description                                    |
-| ----------------------- | -------- | ------------------------ | ---------------------------------------------- |
-| `identityTokenProvider` | yes      | none                     | Returns the workload's identity token (a JWT). |
-| `clientId`              | yes      | none                     | The M2M application's client ID.               |
-| `tokenUrl`              | yes      | none                     | The token exchange endpoint. Must be `https`.  |
-| `environmentId`         | no       | none                     | The WorkOS environment ID. A safety check.     |
-| `resource`              | no       | `https://api.workos.com` | The resource the access token is for.          |
-| `scope`                 | no       | none                     | The scope to request. Left out when empty.     |
-| `httpClient`            | no       | none                     | Proxy, TLS and DNS settings for the exchange.  |
+| Setting                 | Required | Default                                  | Description                                    |
+| ----------------------- | -------- | ---------------------------------------- | ---------------------------------------------- |
+| `identityTokenProvider` | yes      | none                                     | Returns the workload's identity token (a JWT). |
+| `clientId`              | yes      | none                                     | The M2M application's client ID.               |
+| `tokenUrl`              | no       | `https://signin.workos.com/oauth2/token` | The token exchange endpoint. Must be `https`.  |
+| `environmentId`         | no       | none                                     | The WorkOS environment ID. A safety check.     |
+| `resource`              | no       | `https://api.workos.com`                 | The resource the access token is for.          |
+| `scope`                 | no       | none                                     | The scope to request. Left out when empty.     |
+| `httpClient`            | no       | none                                     | Proxy, TLS and DNS settings for the exchange.  |
 
 Every setting is set in code: the credentials read no environment variable.
 A missing required setting is an error when the credentials are constructed.
 
-`tokenUrl` must be an absolute `https` URL. The exchange sends the workload's
-identity token to it and gets the access token back, so an `http` URL is an
-error when the credentials are constructed, also for `localhost` and loopback
-addresses. No setting allows one. A URL that carries a user name or a
-password is an error too.
+The server accepts an identity token only when its audience is the audience
+of the client, `urn:workos:client:<client_id>`. The credentials make this
+value from `clientId` and pass it to the identity token provider, so you do
+not write the audience in your code. The value is also in
+`credentials.audience`.
+
+`tokenUrl` is optional. When it is not set, the exchange goes to
+`https://signin.workos.com/oauth2/token`, which serves every environment. A
+value that you set must be an absolute `https` URL. The exchange sends the
+workload's identity token to it and gets the access token back, so an `http`
+URL is an error when the credentials are constructed, also for `localhost`
+and loopback addresses. No setting allows one. A URL that carries a user name
+or a password is an error too.
 
 `environmentId` is optional and is set only in code: no environment variable
 is read for it. The server binds the application to exactly one environment
@@ -179,8 +186,8 @@ client. If your network needs a proxy or a custom trust store, pass the same
 val httpClient = OkHttpClient.Builder().proxy(proxy).build()
 
 val credentials = WorkloadIdentityCredentials(
-  identityTokenProvider = githubActions("urn:workos:client:client_123"),
-  // clientId, tokenUrl and environmentId as above
+  identityTokenProvider = githubActions(),
+  // clientId and environmentId as above
   httpClient = httpClient,
 )
 val workos = WorkloadIdentity.client(credentials, httpClient = httpClient)
@@ -203,22 +210,24 @@ its own error.
 
 ### Providers
 
-Each factory takes the audience the identity token is issued for. That is the
-audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
-from the client ID. The server refuses a token that has any other audience.
+Each platform provider requests the identity token for the audience that the
+credentials pass to it. That is the audience of the client,
+`urn:workos:client:<client_id>`, which WorkOS sets from the client ID. The
+server refuses a token that has any other audience. You do not set the
+audience.
 
 ```kotlin
 // GitHub Actions. The workflow or job needs `permissions: id-token: write`.
 import com.workos.workloadidentity.githubactions.githubActions
 
-val provider = githubActions("urn:workos:client:client_123")
+val provider = githubActions()
 ```
 
 ```kotlin
 // Google Cloud: Compute Engine, GKE, Cloud Run, Cloud Functions, App Engine.
 import com.workos.workloadidentity.gcp.gcpMetadata
 
-val provider = gcpMetadata("urn:workos:client:client_123")
+val provider = gcpMetadata()
 ```
 
 ```kotlin
@@ -226,7 +235,7 @@ val provider = gcpMetadata("urn:workos:client:client_123")
 // the AWS SDK can find one (`AWS_REGION`, the shared config file).
 import com.workos.workloadidentity.aws.awsSts
 
-val provider = awsSts("urn:workos:client:client_123", region = "us-east-1")
+val provider = awsSts(region = "us-east-1")
 ```
 
 You can also read the identity token from a file or an environment variable,
@@ -242,8 +251,13 @@ import com.workos.workloadidentity.tokenFile
 // step that fetches a new token.
 val fromFile = tokenFile("/run/workos/identity-token")
 val fromEnvironment = tokenEnv("MY_PLATFORM_JWT")
-val custom = IdentityTokenProvider { fetchJwtFromMyPlatform() }
+// A lambda gets the audience that the token must have.
+val custom = IdentityTokenProvider { audience -> fetchJwtFromMyPlatform(audience) }
 ```
+
+A token from a file or an environment variable must already have the audience
+of the client. Whatever makes that token must request it for
+`urn:workos:client:<client_id>`.
 
 The server accepts an identity token for one exchange. The SDK exchanges
 again about every four minutes. If the file or the variable still holds the
@@ -263,18 +277,17 @@ import com.workos.workloadidentity.WorkloadIdentityCredentials;
 import com.workos.workloadidentity.githubactions.GitHubActions;
 
 WorkloadIdentityCredentials credentials = WorkloadIdentityCredentials.builder()
-    .identityTokenProvider(GitHubActions.githubActions("urn:workos:client:client_123"))
+    .identityTokenProvider(GitHubActions.githubActions())
     .clientId("client_123")
-    .tokenUrl("https://auth.example.com/oauth2/token")
     .environmentId("environment_123")
     .build();
 WorkOS workos = WorkloadIdentity.client(credentials);
 ```
 
-The other factories are `GcpMetadata.gcpMetadata(audience)`,
-`AwsSts.awsSts(audience, region)`, `IdentityTokenProviders.tokenFile(path)`
-and `IdentityTokenProviders.tokenEnv(name)`. A Java lambda works as an
-`IdentityTokenProvider` too.
+The other factories are `GcpMetadata.gcpMetadata()`, `AwsSts.awsSts(region)`,
+`IdentityTokenProviders.tokenFile(path)` and
+`IdentityTokenProviders.tokenEnv(name)`. A Java lambda works as an
+`IdentityTokenProvider` too: it takes the audience and returns the token.
 
 ### What to expect
 

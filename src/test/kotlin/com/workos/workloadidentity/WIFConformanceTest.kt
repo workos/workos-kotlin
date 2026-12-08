@@ -60,6 +60,7 @@ import java.io.StringWriter
 import java.net.InetAddress
 import java.net.Proxy
 import java.net.URLDecoder
+import java.net.UnknownHostException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyStore
@@ -943,11 +944,11 @@ class WIFConformanceTest {
     assertEquals("Bearer access-1", apiAttempts().single().getHeader("Authorization"))
     assertNeverSent(ENV_API_KEY)
 
-    // (b) No token URL: constructing the credentials is an error.
+    // (b) No client ID: constructing the credentials is an error.
     val missing =
-      assertThrows(WorkloadIdentityException::class.java) { credentials(tokenUrl = null) }
+      assertThrows(WorkloadIdentityException::class.java) { credentials(clientId = null) }
     assertEquals(WorkloadIdentityException.INVALID_CONFIGURATION, missing.code)
-    assertEquals("tokenUrl is required", missing.description)
+    assertEquals("clientId is required", missing.description)
 
     // (c) An exchange that fails: the request fails, and nothing falls back to the environment key.
     api.resetAll()
@@ -1002,8 +1003,8 @@ class WIFConformanceTest {
     val empty = directory.resolve("empty")
     Files.writeString(empty, " \n")
 
-    assertThrows(IllegalStateException::class.java) { tokenFile(directory.resolve("missing").toString()).getToken() }
-    assertThrows(IllegalStateException::class.java) { tokenFile(empty.toString()).getToken() }
+    assertThrows(IllegalStateException::class.java) { tokenFile(directory.resolve("missing").toString()).getToken(AUDIENCE) }
+    assertThrows(IllegalStateException::class.java) { tokenFile(empty.toString()).getToken(AUDIENCE) }
   }
 
   @Test
@@ -1018,12 +1019,12 @@ class WIFConformanceTest {
     assertEquals("assertion-env", exchangeForms().single()["assertion"])
     // Whitespace around the value is trimmed, as tokenFile does, and a value of only whitespace is empty.
     variables["MY_JWT"] = "  assertion-env\n"
-    assertEquals("assertion-env", fromEnvironment.getToken())
+    assertEquals("assertion-env", fromEnvironment.getToken(AUDIENCE))
     variables["MY_JWT"] = " \n"
-    assertThrows(IllegalStateException::class.java) { fromEnvironment.getToken() }
+    assertThrows(IllegalStateException::class.java) { fromEnvironment.getToken(AUDIENCE) }
     variables.remove("MY_JWT")
-    assertThrows(IllegalStateException::class.java) { fromEnvironment.getToken() }
-    assertThrows(IllegalStateException::class.java) { tokenEnv("WORKOS_WIF_TEST_UNSET_VARIABLE").getToken() }
+    assertThrows(IllegalStateException::class.java) { fromEnvironment.getToken(AUDIENCE) }
+    assertThrows(IllegalStateException::class.java) { tokenEnv("WORKOS_WIF_TEST_UNSET_VARIABLE").getToken(AUDIENCE) }
 
     // (b) A callback is any lambda of the provider type.
     api.resetRequests()
@@ -1032,7 +1033,7 @@ class WIFConformanceTest {
   }
 
   @Test
-  fun `WIF-22 no setting defaults from the environment and the client ID and token URL are required`() {
+  fun `WIF-22 no setting defaults from the environment, the client ID is required and the token URL has a default`() {
     stubTokens()
     stubApi(apiOk())
     // The environment holds all three. The SDK reads none of them.
@@ -1069,13 +1070,72 @@ class WIFConformanceTest {
     assertEquals(WorkloadIdentityException.INVALID_CONFIGURATION, fromBuilder.code)
     assertEquals("clientId is required", fromBuilder.description)
 
-    // (e) Same environment, no token URL passed (left out, or empty): constructing the credentials is an error.
+    // (e) Same environment, no token URL passed (left out, or empty): the token URL is the token endpoint of
+    // WorkOS, and not the URL in the environment.
     for (absent in listOf(null, "")) {
-      val missing =
-        assertThrows(WorkloadIdentityException::class.java) { credentials(tokenUrl = absent, environmentId = null) }
-      assertEquals(WorkloadIdentityException.INVALID_CONFIGURATION, missing.code)
-      assertEquals("tokenUrl is required", missing.description)
+      assertEquals(DEFAULT_TOKEN_URL, credentials(tokenUrl = absent, environmentId = null).tokenUrl)
     }
+    // The Java builder with no token URL gives the same default.
+    val built =
+      WorkloadIdentityCredentials
+        .builder()
+        .identityTokenProvider { "assertion-1" }
+        .clientId(CLIENT_ID)
+        .build()
+    assertEquals(DEFAULT_TOKEN_URL, built.tokenUrl)
+  }
+
+  @Test
+  fun `with no token URL the exchange goes to the token endpoint of WorkOS`() {
+    // Nothing leaves this machine: the DNS of this client records each host name and resolves none.
+    val lookups = CopyOnWriteArrayList<String>()
+    val dns =
+      object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+          lookups += hostname
+          throw UnknownHostException(hostname)
+        }
+      }
+    val credentials =
+      credentials(
+        tokenUrl = null,
+        httpClient =
+          OkHttpClient
+            .Builder()
+            .dns(dns)
+            .proxy(Proxy.NO_PROXY)
+            .build()
+      )
+
+    val error = assertThrows(WorkloadIdentityException::class.java) { credentials.resolve(null) }
+
+    assertEquals(WorkloadIdentityException.EXCHANGE_FAILED, error.code)
+    assertEquals(setOf("signin.workos.com"), lookups.toSet())
+    assertEquals(0, exchangeCount())
+  }
+
+  @Test
+  fun `the audience of the client comes from the client ID and goes to the provider on every attempt`() {
+    // WorkOS sets the audience of a client to urn:workos:client:<client_id> and refuses a token that has any other
+    // audience. The credentials make the value, so the caller does not write it.
+    stubTokenEndpoint(aResponse().withStatus(503), tokenSuccess("access-1"))
+    stubApi(apiOk())
+    val audiences = CopyOnWriteArrayList<String>()
+    val provider =
+      IdentityTokenProvider { audience ->
+        audiences += audience
+        "assertion-${audiences.size}"
+      }
+    val credentials = credentials(provider = provider, clientId = "client_01EXAMPLE")
+
+    getThings(client(credentials))
+
+    assertEquals("urn:workos:client:client_01EXAMPLE", credentials.audience)
+    // The first attempt got a 503, so the provider ran two times, each time with the audience.
+    assertEquals(List(2) { "urn:workos:client:client_01EXAMPLE" }, audiences.toList())
+    assertEquals(listOf("assertion-1", "assertion-2"), exchangeForms().map { it.getValue("assertion") })
+    // The audience is for the provider. The exchange form does not carry it.
+    assertFalse(exchangeForms().any { it.containsKey("audience") })
   }
 
   // ------------------------------------------------------------- cancellation
@@ -1862,6 +1922,12 @@ class WIFConformanceTest {
 
   companion object {
     private const val CLIENT_ID = "client_wif_test"
+
+    /** The audience of the client: what the credentials pass to the provider. */
+    private const val AUDIENCE = "urn:workos:client:$CLIENT_ID"
+
+    /** The token URL of credentials that set none. */
+    private const val DEFAULT_TOKEN_URL = "https://signin.workos.com/oauth2/token"
     private const val ENVIRONMENT_ID = "environment_wif_test"
     private const val TOKEN_PATH = "/oauth2/token"
     private const val API_PATH = "/things"

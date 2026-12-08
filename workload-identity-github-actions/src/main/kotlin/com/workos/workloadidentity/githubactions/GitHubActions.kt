@@ -35,42 +35,40 @@ private const val UNICODE_ESCAPE_LENGTH = 4
 
 /**
  * An [IdentityTokenProvider] for GitHub Actions. It asks the workflow run's
- * OIDC endpoint for a token issued for [audience].
+ * OIDC endpoint for a token.
  *
- * The workflow or job needs `permissions: id-token: write`. The audience for
- * WorkOS is the audience of the client, `urn:workos:client:<client_id>`,
- * which WorkOS sets from the client ID.
+ * The workflow or job needs `permissions: id-token: write`. The token is
+ * issued for the audience that the credentials pass on each call: the
+ * audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
+ * from the client ID. You do not set the audience.
  *
  * Kotlin usage:
  * ```kotlin
- * val provider = githubActions("urn:workos:client:client_123")
+ * val provider = githubActions()
  * ```
  *
  * Java usage:
  * ```java
- * IdentityTokenProvider provider = GitHubActions.githubActions("urn:workos:client:client_123");
+ * IdentityTokenProvider provider = GitHubActions.githubActions();
  * ```
  *
  * The provider makes one request per call, with a 10-second timeout and no
  * redirects. It does not cache and does not retry; the SDK calls it again
  * when an exchange attempt fails.
  */
-fun githubActions(audience: String): IdentityTokenProvider = githubActions(audience) { System.getenv(it) }
+fun githubActions(): IdentityTokenProvider = githubActions { System.getenv(it) }
 
 /** [githubActions] with the environment lookup supplied by the caller, for tests. Hidden from Java. */
 @JvmSynthetic
-internal fun githubActions(
-  audience: String,
-  env: (String) -> String?
-): IdentityTokenProvider {
-  require(audience.isNotBlank()) { "audience is required" }
+internal fun githubActions(env: (String) -> String?): IdentityTokenProvider {
   val http =
     HttpClient
       .newBuilder()
       .followRedirects(HttpClient.Redirect.NEVER)
       .connectTimeout(TIMEOUT)
       .build()
-  return IdentityTokenProvider {
+  return IdentityTokenProvider { audience ->
+    require(audience.isNotBlank()) { "audience is required" }
     // Both variables are read on every call: a runner sets them per job.
     val url = env(REQUEST_URL_VARIABLE)?.takeIf { it.isNotEmpty() } ?: error(MISSING_ENDPOINT)
     val requestToken = env(REQUEST_TOKEN_VARIABLE)?.takeIf { it.isNotEmpty() } ?: error(MISSING_ENDPOINT)

@@ -28,22 +28,22 @@ private const val CAUSE_LIMIT = 16
 
 /**
  * An [IdentityTokenProvider] for Google Cloud. It asks the metadata server
- * for an identity token for the workload's default service account, issued
- * for [audience].
+ * for an identity token for the workload's default service account.
  *
  * It works wherever the metadata server is reachable: Compute Engine, GKE,
- * Cloud Run, Cloud Functions and App Engine. The audience for WorkOS is the
- * audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
- * from the client ID.
+ * Cloud Run, Cloud Functions and App Engine. The token is issued for the
+ * audience that the credentials pass on each call: the audience of the
+ * client, `urn:workos:client:<client_id>`, which WorkOS sets from the client
+ * ID. You do not set the audience.
  *
  * Kotlin usage:
  * ```kotlin
- * val provider = gcpMetadata("urn:workos:client:client_123")
+ * val provider = gcpMetadata()
  * ```
  *
  * Java usage:
  * ```java
- * IdentityTokenProvider provider = GcpMetadata.gcpMetadata("urn:workos:client:client_123");
+ * IdentityTokenProvider provider = GcpMetadata.gcpMetadata();
  * ```
  *
  * The provider makes one request per call, with a 10-second timeout and no
@@ -59,16 +59,14 @@ private const val CAUSE_LIMIT = 16
  * does not resolve, and says that the provider works only on Google Cloud.
  * The original exception is its cause.
  */
-fun gcpMetadata(audience: String): IdentityTokenProvider = gcpMetadata(audience, METADATA_BASE_URL)
+fun gcpMetadata(): IdentityTokenProvider = gcpMetadata(METADATA_BASE_URL)
 
 /** [gcpMetadata] against another base URL and timeout. For tests only; not a public option, and hidden from Java. */
 @JvmSynthetic
 internal fun gcpMetadata(
-  audience: String,
   baseUrl: String,
   timeout: Duration = TIMEOUT
 ): IdentityTokenProvider {
-  require(audience.isNotBlank()) { "audience is required" }
   // The metadata server is an address inside the workload's own VM or
   // container. A proxy is another machine: it cannot reach that server, and it
   // could answer with its own identity. Without `proxy(...)` the client would
@@ -80,15 +78,16 @@ internal fun gcpMetadata(
       .connectTimeout(timeout)
       .proxy(HttpClient.Builder.NO_PROXY)
       .build()
-  val request =
-    HttpRequest
-      .newBuilder(URI.create("$baseUrl$IDENTITY_PATH?audience=${percentEncode(audience)}&format=full"))
-      .timeout(timeout)
-      .header("Metadata-Flavor", "Google")
-      .GET()
-      .build()
-  val host = request.uri().host ?: baseUrl
-  return IdentityTokenProvider {
+  val host = URI.create(baseUrl).host ?: baseUrl
+  return IdentityTokenProvider { audience ->
+    require(audience.isNotBlank()) { "audience is required" }
+    val request =
+      HttpRequest
+        .newBuilder(URI.create("$baseUrl$IDENTITY_PATH?audience=${percentEncode(audience)}&format=full"))
+        .timeout(timeout)
+        .header("Metadata-Flavor", "Google")
+        .GET()
+        .build()
     val response =
       try {
         http.send(request, HttpResponse.BodyHandlers.ofString())

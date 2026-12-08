@@ -21,16 +21,15 @@ import com.workos.workloadidentity.WorkloadIdentityCredentials
 import com.workos.workloadidentity.githubactions.githubActions
 
 val credentials = WorkloadIdentityCredentials(
-  identityTokenProvider = githubActions("urn:workos:client:client_123"),
+  identityTokenProvider = githubActions(),
   clientId = "client_123",
-  tokenUrl = "https://auth.example.com/oauth2/token",
   environmentId = "environment_123",
 )
 val workos = WorkloadIdentity.client(credentials)
 ```
 
-The argument is the audience the token is issued for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+The provider requests the token for the audience of the client, `urn:workos:client:<client_id>`. The credentials make this value from `clientId` and pass it to the provider, so you do not set an audience.
 
-The workflow or job needs `permissions: id-token: write`. From Java, the factory is `GitHubActions.githubActions(audience)`.
+The workflow or job needs `permissions: id-token: write`. From Java, the factory is `GitHubActions.githubActions()`.
 
 See [Workload identity](../README.md#workload-identity) in the SDK's README for every setting and for error handling.
