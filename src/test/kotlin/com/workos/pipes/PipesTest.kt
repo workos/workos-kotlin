@@ -20,6 +20,177 @@ class PipesTest : TestBase() {
   private fun api() = Pipes(createWorkOSClient())
 
   @Test
+  fun `listDataIntegrationConfigurations returns a typed response`() {
+    stubResponse("GET", "/organizations/sample-arg/data_integration_configurations", 200, "{\"object\": \"list\", \"data\": []}")
+    val result = api().listDataIntegrationConfigurations("sample-arg")
+    assertNotNull(result)
+    assertEquals("list", result.objectType)
+  }
+
+  @Test
+  fun `updateDataIntegrationConfiguration returns a typed response`() {
+    stubResponse(
+      "PUT",
+      "/organizations/sample-arg/data_integration_configurations/sample-arg",
+      200,
+      "{\"object\": \"data_integration_configuration\", \"id\": \"sample\", \"organization_id\": \"sample\", \"slug\": \"sample\", " +
+        "\"name\": \"sample\", \"enabled\": false, \"scopes\": null, \"config\": {}, \"created_at\": \"sample\", \"updated_at\": " +
+        "\"sample\"}"
+    )
+    val result = api().updateDataIntegrationConfiguration("sample-arg", "sample-arg")
+    assertNotNull(result)
+    assertEquals("data_integration_configuration", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.organizationId)
+    assertEquals("sample", result.slug)
+    assertEquals("sample", result.name)
+  }
+
+  @Test
+  fun `getOrganizationConnectedAccount returns a typed response`() {
+    stubResponse(
+      "GET",
+      "/organizations/sample-arg/connected_accounts/sample-arg",
+      200,
+      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
+        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
+        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
+    )
+    val result = api().getOrganizationConnectedAccount("sample-arg", "sample-arg")
+    assertNotNull(result)
+    assertEquals("connected_account", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.createdAt)
+    assertEquals("sample", result.updatedAt)
+  }
+
+  @Test
+  fun `createOrganizationConnectedAccount returns a typed response`() {
+    stubResponse(
+      "POST",
+      "/organizations/sample-arg/connected_accounts/sample-arg",
+      200,
+      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
+        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
+        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
+    )
+    val result = api().createOrganizationConnectedAccount(organizationId = "sample-arg", slug = "sample-arg", userId = "sample-arg")
+    assertNotNull(result)
+    assertEquals("connected_account", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.createdAt)
+    assertEquals("sample", result.updatedAt)
+    wireMockRule.verify(
+      postRequestedFor(urlPathMatching("/organizations/sample-arg/connected_accounts/sample-arg"))
+        .withRequestBody(matchingJsonPath("\$.user_id"))
+    )
+  }
+
+  @Test
+  fun `updateOrganizationConnectedAccount returns a typed response`() {
+    stubResponse(
+      "PUT",
+      "/organizations/sample-arg/connected_accounts/sample-arg",
+      200,
+      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
+        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
+        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
+    )
+    val result = api().updateOrganizationConnectedAccount(organizationId = "sample-arg", slug = "sample-arg", userId = "sample-arg")
+    assertNotNull(result)
+    assertEquals("connected_account", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.createdAt)
+    assertEquals("sample", result.updatedAt)
+    wireMockRule.verify(
+      putRequestedFor(urlPathMatching("/organizations/sample-arg/connected_accounts/sample-arg"))
+        .withRequestBody(matchingJsonPath("\$.user_id"))
+    )
+  }
+
+  @Test
+  fun `deleteOrganizationConnectedAccount completes without throwing`() {
+    stubResponse("DELETE", "/organizations/sample-arg/connected_accounts/sample-arg", 204)
+    api().deleteOrganizationConnectedAccount("sample-arg", "sample-arg")
+  }
+
+  @Test
+  fun `listOrganizationDataProviders returns a typed response`() {
+    stubResponse("GET", "/organizations/sample-arg/data_providers", 200, "{\"object\": \"list\", \"data\": []}")
+    val result = api().listOrganizationDataProviders("sample-arg")
+    assertNotNull(result)
+    assertEquals("list", result.objectType)
+  }
+
+  @Test
+  fun `getUserConnectedAccount returns a typed response`() {
+    stubResponse(
+      "GET",
+      "/user_management/users/sample-arg/connected_accounts/sample-arg",
+      200,
+      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
+        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
+        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
+    )
+    val result = api().getUserConnectedAccount("sample-arg", "sample-arg")
+    assertNotNull(result)
+    assertEquals("connected_account", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.createdAt)
+    assertEquals("sample", result.updatedAt)
+  }
+
+  @Test
+  fun `createUserConnectedAccount returns a typed response`() {
+    stubResponse(
+      "POST",
+      "/user_management/users/sample-arg/connected_accounts/sample-arg",
+      200,
+      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
+        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
+        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
+    )
+    val result = api().createUserConnectedAccount("sample-arg", "sample-arg")
+    assertNotNull(result)
+    assertEquals("connected_account", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.createdAt)
+    assertEquals("sample", result.updatedAt)
+  }
+
+  @Test
+  fun `updateUserConnectedAccount returns a typed response`() {
+    stubResponse(
+      "PUT",
+      "/user_management/users/sample-arg/connected_accounts/sample-arg",
+      200,
+      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
+        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
+        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
+    )
+    val result = api().updateUserConnectedAccount("sample-arg", "sample-arg")
+    assertNotNull(result)
+    assertEquals("connected_account", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.createdAt)
+    assertEquals("sample", result.updatedAt)
+  }
+
+  @Test
+  fun `deleteUserConnectedAccount completes without throwing`() {
+    stubResponse("DELETE", "/user_management/users/sample-arg/connected_accounts/sample-arg", 204)
+    api().deleteUserConnectedAccount("sample-arg", "sample-arg")
+  }
+
+  @Test
+  fun `listUserDataProviders returns a typed response`() {
+    stubResponse("GET", "/user_management/users/sample-arg/data_providers", 200, "{\"object\": \"list\", \"data\": []}")
+    val result = api().listUserDataProviders("sample-arg")
+    assertNotNull(result)
+    assertEquals("list", result.objectType)
+  }
+
+  @Test
   fun `listDataIntegrations returns a typed response`() {
     stubResponse("GET", "/data-integrations", 200, "{\"data\": [], \"list_metadata\": {\"before\": null, \"after\": null}}")
     val result = api().listDataIntegrations()
@@ -290,177 +461,6 @@ class PipesTest : TestBase() {
       postRequestedFor(urlPathMatching("/data-integrations/sample-arg/token"))
         .withRequestBody(matchingJsonPath("\$.user_id"))
     )
-  }
-
-  @Test
-  fun `listOrganizationDataIntegrationConfigurations returns a typed response`() {
-    stubResponse("GET", "/organizations/sample-arg/data_integration_configurations", 200, "{\"object\": \"list\", \"data\": []}")
-    val result = api().listOrganizationDataIntegrationConfigurations("sample-arg")
-    assertNotNull(result)
-    assertEquals("list", result.objectType)
-  }
-
-  @Test
-  fun `updateOrganizationDataIntegrationConfiguration returns a typed response`() {
-    stubResponse(
-      "PUT",
-      "/organizations/sample-arg/data_integration_configurations/sample-arg",
-      200,
-      "{\"object\": \"data_integration_configuration\", \"id\": \"sample\", \"organization_id\": \"sample\", \"slug\": \"sample\", " +
-        "\"name\": \"sample\", \"enabled\": false, \"scopes\": null, \"config\": {}, \"created_at\": \"sample\", \"updated_at\": " +
-        "\"sample\"}"
-    )
-    val result = api().updateOrganizationDataIntegrationConfiguration("sample-arg", "sample-arg")
-    assertNotNull(result)
-    assertEquals("data_integration_configuration", result.objectType)
-    assertEquals("sample", result.id)
-    assertEquals("sample", result.organizationId)
-    assertEquals("sample", result.slug)
-    assertEquals("sample", result.name)
-  }
-
-  @Test
-  fun `getOrganizationConnectedAccount returns a typed response`() {
-    stubResponse(
-      "GET",
-      "/organizations/sample-arg/connected_accounts/sample-arg",
-      200,
-      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
-        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
-        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
-    )
-    val result = api().getOrganizationConnectedAccount("sample-arg", "sample-arg")
-    assertNotNull(result)
-    assertEquals("connected_account", result.objectType)
-    assertEquals("sample", result.id)
-    assertEquals("sample", result.createdAt)
-    assertEquals("sample", result.updatedAt)
-  }
-
-  @Test
-  fun `createOrganizationConnectedAccount returns a typed response`() {
-    stubResponse(
-      "POST",
-      "/organizations/sample-arg/connected_accounts/sample-arg",
-      200,
-      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
-        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
-        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
-    )
-    val result = api().createOrganizationConnectedAccount(organizationId = "sample-arg", slug = "sample-arg", userId = "sample-arg")
-    assertNotNull(result)
-    assertEquals("connected_account", result.objectType)
-    assertEquals("sample", result.id)
-    assertEquals("sample", result.createdAt)
-    assertEquals("sample", result.updatedAt)
-    wireMockRule.verify(
-      postRequestedFor(urlPathMatching("/organizations/sample-arg/connected_accounts/sample-arg"))
-        .withRequestBody(matchingJsonPath("\$.user_id"))
-    )
-  }
-
-  @Test
-  fun `updateOrganizationConnectedAccount returns a typed response`() {
-    stubResponse(
-      "PUT",
-      "/organizations/sample-arg/connected_accounts/sample-arg",
-      200,
-      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
-        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
-        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
-    )
-    val result = api().updateOrganizationConnectedAccount(organizationId = "sample-arg", slug = "sample-arg", userId = "sample-arg")
-    assertNotNull(result)
-    assertEquals("connected_account", result.objectType)
-    assertEquals("sample", result.id)
-    assertEquals("sample", result.createdAt)
-    assertEquals("sample", result.updatedAt)
-    wireMockRule.verify(
-      putRequestedFor(urlPathMatching("/organizations/sample-arg/connected_accounts/sample-arg"))
-        .withRequestBody(matchingJsonPath("\$.user_id"))
-    )
-  }
-
-  @Test
-  fun `deleteOrganizationConnectedAccount completes without throwing`() {
-    stubResponse("DELETE", "/organizations/sample-arg/connected_accounts/sample-arg", 204)
-    api().deleteOrganizationConnectedAccount("sample-arg", "sample-arg")
-  }
-
-  @Test
-  fun `listOrganizationDataProviders returns a typed response`() {
-    stubResponse("GET", "/organizations/sample-arg/data_providers", 200, "{\"object\": \"list\", \"data\": []}")
-    val result = api().listOrganizationDataProviders("sample-arg")
-    assertNotNull(result)
-    assertEquals("list", result.objectType)
-  }
-
-  @Test
-  fun `getUserConnectedAccount returns a typed response`() {
-    stubResponse(
-      "GET",
-      "/user_management/users/sample-arg/connected_accounts/sample-arg",
-      200,
-      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
-        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
-        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
-    )
-    val result = api().getUserConnectedAccount("sample-arg", "sample-arg")
-    assertNotNull(result)
-    assertEquals("connected_account", result.objectType)
-    assertEquals("sample", result.id)
-    assertEquals("sample", result.createdAt)
-    assertEquals("sample", result.updatedAt)
-  }
-
-  @Test
-  fun `createUserConnectedAccount returns a typed response`() {
-    stubResponse(
-      "POST",
-      "/user_management/users/sample-arg/connected_accounts/sample-arg",
-      200,
-      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
-        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
-        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
-    )
-    val result = api().createUserConnectedAccount("sample-arg", "sample-arg")
-    assertNotNull(result)
-    assertEquals("connected_account", result.objectType)
-    assertEquals("sample", result.id)
-    assertEquals("sample", result.createdAt)
-    assertEquals("sample", result.updatedAt)
-  }
-
-  @Test
-  fun `updateUserConnectedAccount returns a typed response`() {
-    stubResponse(
-      "PUT",
-      "/user_management/users/sample-arg/connected_accounts/sample-arg",
-      200,
-      "{\"object\": \"connected_account\", \"id\": \"sample\", \"connection_role\": \"compatibility\", \"account_identifier\": null, " +
-        "\"account_display_name\": null, \"user_id\": null, \"organization_id\": null, \"scopes\": [], \"state\": \"connected\", " +
-        "\"created_at\": \"sample\", \"updated_at\": \"sample\"}"
-    )
-    val result = api().updateUserConnectedAccount("sample-arg", "sample-arg")
-    assertNotNull(result)
-    assertEquals("connected_account", result.objectType)
-    assertEquals("sample", result.id)
-    assertEquals("sample", result.createdAt)
-    assertEquals("sample", result.updatedAt)
-  }
-
-  @Test
-  fun `deleteUserConnectedAccount completes without throwing`() {
-    stubResponse("DELETE", "/user_management/users/sample-arg/connected_accounts/sample-arg", 204)
-    api().deleteUserConnectedAccount("sample-arg", "sample-arg")
-  }
-
-  @Test
-  fun `listUserDataProviders returns a typed response`() {
-    stubResponse("GET", "/user_management/users/sample-arg/data_providers", 200, "{\"object\": \"list\", \"data\": []}")
-    val result = api().listUserDataProviders("sample-arg")
-    assertNotNull(result)
-    assertEquals("list", result.objectType)
   }
 
   @Test

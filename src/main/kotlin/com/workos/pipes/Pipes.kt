@@ -41,6 +41,885 @@ class Pipes(
   internal val workos: WorkOS
 ) {
   /**
+   * List providers for an organization
+   *
+   * Returns a list of all providers available to the specified organization, along with any configured custom OAuth scopes, enabled state, and organization-managed credentials where applicable.
+   *
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to list provider configurations for.
+   * @param ownership Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the DataIntegrationConfigurationListResponse
+   */
+  @JvmOverloads
+  fun listDataIntegrationConfigurations(
+    organizationId: String,
+    ownership: PipesOwnership? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationConfigurationListResponse {
+    val params = mutableListOf<Pair<String, String>>()
+    ownership?.let { params += "ownership" to it.value }
+    val config =
+      RequestConfig(
+        method = "GET",
+        path = "/organizations/${encodePathSegment(organizationId)}/data_integration_configurations",
+        queryParams = params,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, DataIntegrationConfigurationListResponse::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [listDataIntegrationConfigurations]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [listDataIntegrationConfigurations] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("listDataIntegrationConfigurationsSuspend")
+  suspend fun listDataIntegrationConfigurationsSuspend(
+    organizationId: String,
+    ownership: PipesOwnership? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationConfigurationListResponse =
+    withContext(Dispatchers.IO) {
+      listDataIntegrationConfigurations(organizationId, ownership, requestOptions)
+    }
+
+  /**
+   * Configure a provider for an organization
+   *
+   * Creates or updates an organization's provider configuration. Use this endpoint to enable or disable a provider, set custom OAuth scopes, or supply organization-managed OAuth credentials.
+   *
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to configure the provider for.
+   * @param slug The slug identifier of the provider to configure (e.g., `github`, `slack`, `notion`).
+   * @param ownership Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
+   * @param enabled Whether the provider is enabled for the organization.
+   * @param scopes The OAuth scopes to request for the organization. Pass `null` to inherit the provider scopes.
+   * @param clientId The OAuth client ID of the organization's own application. Providing it replaces the stored credentials. Omit both fields to preserve them. Only accepted for providers whose credentials are supplied by the organization.
+   * @param clientSecret The OAuth client secret of the organization's own application. Requires `client_id`. Omit it for eligible public OAuth clients.
+   * @param config Provider-specific config values to set for the organization, keyed by config field. Only fields the provider declares are accepted, and each value must match that field's pattern. Accepted only for providers whose credentials are organization-managed; for shared or custom credential providers, config belongs on the integration itself (via the data-integrations API) and supplying it here is rejected.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the DataIntegrationConfigurationResponse
+   */
+  @JvmOverloads
+  fun updateDataIntegrationConfiguration(
+    organizationId: String,
+    slug: String,
+    ownership: PipesOwnership? = null,
+    enabled: Boolean? = null,
+    scopes: List<String>? = null,
+    clientId: String? = null,
+    clientSecret: String? = null,
+    config: Map<String, String>? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationConfigurationResponse {
+    val params = mutableListOf<Pair<String, String>>()
+    ownership?.let { params += "ownership" to it.value }
+    val body =
+      bodyOf(
+        "enabled" to enabled,
+        "scopes" to scopes,
+        "client_id" to clientId,
+        "client_secret" to clientSecret,
+        "config" to config
+      )
+    val config =
+      RequestConfig(
+        method = "PUT",
+        path = "/organizations/${encodePathSegment(organizationId)}/data_integration_configurations/${encodePathSegment(slug)}",
+        queryParams = params,
+        body = body,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, DataIntegrationConfigurationResponse::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [updateDataIntegrationConfiguration]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [updateDataIntegrationConfiguration] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("updateDataIntegrationConfigurationSuspend")
+  suspend fun updateDataIntegrationConfigurationSuspend(
+    organizationId: String,
+    slug: String,
+    ownership: PipesOwnership? = null,
+    enabled: Boolean? = null,
+    scopes: List<String>? = null,
+    clientId: String? = null,
+    clientSecret: String? = null,
+    config: Map<String, String>? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationConfigurationResponse =
+    withContext(Dispatchers.IO) {
+      updateDataIntegrationConfiguration(organizationId, slug, ownership, enabled, scopes, clientId, clientSecret, config, requestOptions)
+    }
+
+  /**
+   * Get an organization connected account
+   *
+   * Retrieves an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
+   *
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
+   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the organization has several for this provider.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the ConnectedAccount
+   */
+  @JvmOverloads
+  fun getOrganizationConnectedAccount(
+    organizationId: String,
+    slug: String,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    requestOptions: RequestOptions? = null
+  ): ConnectedAccount {
+    val params = mutableListOf<Pair<String, String>>()
+    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
+    params.addIfNotNull("connected_account_id", connectedAccountId)
+    val config =
+      RequestConfig(
+        method = "GET",
+        path = "/organizations/${encodePathSegment(organizationId)}/connected_accounts/${encodePathSegment(slug)}",
+        queryParams = params,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, ConnectedAccount::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [getOrganizationConnectedAccount]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [getOrganizationConnectedAccount] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("getOrganizationConnectedAccountSuspend")
+  suspend fun getOrganizationConnectedAccountSuspend(
+    organizationId: String,
+    slug: String,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    requestOptions: RequestOptions? = null
+  ): ConnectedAccount =
+    withContext(Dispatchers.IO) {
+      getOrganizationConnectedAccount(organizationId, slug, supportsMultipleConnections, connectedAccountId, requestOptions)
+    }
+
+  /**
+   * Import an organization connected account
+   *
+   * Imports an organization-owned [connected account](https://workos.com/docs/reference/pipes/connected-account) by providing OAuth tokens directly. Omit `connection_intent` to create only the compatibility connection, or set it to `add` to explicitly create another connection. This creation-only endpoint does not accept `connected_account_id` or reauthorization intent.
+   *
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
+   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+   * @param userId The [User](https://workos.com/docs/reference/authkit/user) identifier of the organization member on whose behalf the connected account is being imported or updated. The user must be an active member of the organization.
+   * @param accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
+   * @param accountIdentifier A developer-attested account identifier; null clears it.
+   * @param config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
+   * @param accessToken The OAuth access token for the connected account.
+   * @param refreshToken The OAuth refresh token for the connected account.
+   * @param expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
+   * @param scopes The OAuth scopes granted for this connection.
+   * @param state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
+   * @param metadata Provider token-response metadata to preserve during import, such as Salesforce instance_url. Only allowlisted, non-sensitive scalar fields from this provider are accepted, including nested fields. Provider refresh responses can update these values. Not accepted on update.
+   * @param connectionIntent Set to `add` to create another connected account. Omit this field for permanent compatibility behavior.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the ConnectedAccount
+   */
+  fun createOrganizationConnectedAccount(
+    organizationId: String,
+    slug: String,
+    accessToken: String? = null,
+    refreshToken: String? = null,
+    expiresAt: OffsetDateTime? = null,
+    scopes: List<String>? = null,
+    state: PipeConnectedAccountState? = null,
+    requestOptions: RequestOptions? = null,
+    userId: String,
+    accountDisplayName: String? = null,
+    accountIdentifier: String? = null,
+    config: Map<String, String>? = null,
+    metadata: Map<String, Any>? = null,
+    connectionIntent: String? = null
+  ): ConnectedAccount {
+    val body =
+      bodyOf(
+        "user_id" to userId,
+        "account_display_name" to accountDisplayName,
+        "account_identifier" to accountIdentifier,
+        "config" to config,
+        "access_token" to accessToken,
+        "refresh_token" to refreshToken,
+        "expires_at" to expiresAt,
+        "scopes" to scopes,
+        "state" to state,
+        "metadata" to metadata,
+        "connection_intent" to connectionIntent
+      )
+    val config =
+      RequestConfig(
+        method = "POST",
+        path = "/organizations/${encodePathSegment(organizationId)}/connected_accounts/${encodePathSegment(slug)}",
+        body = body,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, ConnectedAccount::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [createOrganizationConnectedAccount]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [createOrganizationConnectedAccount] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("createOrganizationConnectedAccountSuspend")
+  suspend fun createOrganizationConnectedAccountSuspend(
+    organizationId: String,
+    slug: String,
+    accessToken: String? = null,
+    refreshToken: String? = null,
+    expiresAt: OffsetDateTime? = null,
+    scopes: List<String>? = null,
+    state: PipeConnectedAccountState? = null,
+    requestOptions: RequestOptions? = null,
+    userId: String,
+    accountDisplayName: String? = null,
+    accountIdentifier: String? = null,
+    config: Map<String, String>? = null,
+    metadata: Map<String, Any>? = null,
+    connectionIntent: String? = null
+  ): ConnectedAccount =
+    withContext(Dispatchers.IO) {
+      createOrganizationConnectedAccount(
+        organizationId,
+        slug,
+        accessToken,
+        refreshToken,
+        expiresAt,
+        scopes,
+        state,
+        requestOptions,
+        userId,
+        accountDisplayName,
+        accountIdentifier,
+        config,
+        metadata,
+        connectionIntent
+      )
+    }
+
+  /**
+   * Update an organization connected account
+   *
+   * Updates an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
+   *
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
+   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+   * @param supportsMultipleConnections Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
+   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
+   * @param connectionIntent Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
+   * @param userId The [User](https://workos.com/docs/reference/authkit/user) identifier of the organization member on whose behalf the connected account is being imported or updated. The user must be an active member of the organization.
+   * @param accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
+   * @param accountIdentifier A developer-attested account identifier; null clears it.
+   * @param config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
+   * @param accessToken The OAuth access token for the connected account.
+   * @param refreshToken The OAuth refresh token for the connected account.
+   * @param expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
+   * @param scopes The OAuth scopes granted for this connection.
+   * @param state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the ConnectedAccount
+   */
+  fun updateOrganizationConnectedAccount(
+    organizationId: String,
+    slug: String,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    accessToken: String? = null,
+    refreshToken: String? = null,
+    expiresAt: OffsetDateTime? = null,
+    scopes: List<String>? = null,
+    state: PipeConnectedAccountState? = null,
+    requestOptions: RequestOptions? = null,
+    userId: String,
+    connectionIntent: String? = null,
+    accountDisplayName: String? = null,
+    accountIdentifier: String? = null,
+    config: Map<String, String>? = null
+  ): ConnectedAccount {
+    val params = mutableListOf<Pair<String, String>>()
+    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
+    params.addIfNotNull("connected_account_id", connectedAccountId)
+    connectionIntent?.let { params += "connection_intent" to it.toString() }
+    val body =
+      bodyOf(
+        "user_id" to userId,
+        "account_display_name" to accountDisplayName,
+        "account_identifier" to accountIdentifier,
+        "config" to config,
+        "access_token" to accessToken,
+        "refresh_token" to refreshToken,
+        "expires_at" to expiresAt,
+        "scopes" to scopes,
+        "state" to state
+      )
+    val config =
+      RequestConfig(
+        method = "PUT",
+        path = "/organizations/${encodePathSegment(organizationId)}/connected_accounts/${encodePathSegment(slug)}",
+        queryParams = params,
+        body = body,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, ConnectedAccount::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [updateOrganizationConnectedAccount]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [updateOrganizationConnectedAccount] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("updateOrganizationConnectedAccountSuspend")
+  suspend fun updateOrganizationConnectedAccountSuspend(
+    organizationId: String,
+    slug: String,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    accessToken: String? = null,
+    refreshToken: String? = null,
+    expiresAt: OffsetDateTime? = null,
+    scopes: List<String>? = null,
+    state: PipeConnectedAccountState? = null,
+    requestOptions: RequestOptions? = null,
+    userId: String,
+    connectionIntent: String? = null,
+    accountDisplayName: String? = null,
+    accountIdentifier: String? = null,
+    config: Map<String, String>? = null
+  ): ConnectedAccount =
+    withContext(Dispatchers.IO) {
+      updateOrganizationConnectedAccount(
+        organizationId,
+        slug,
+        supportsMultipleConnections,
+        connectedAccountId,
+        accessToken,
+        refreshToken,
+        expiresAt,
+        scopes,
+        state,
+        requestOptions,
+        userId,
+        connectionIntent,
+        accountDisplayName,
+        accountIdentifier,
+        config
+      )
+    }
+
+  /**
+   * Delete an organization connected account
+   *
+   * Disconnects the organization's account for the provider, including removing any stored access and refresh tokens. A member will need to reauthorize if the organization wants to reconnect. This does not revoke access on the provider side.
+   *
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
+   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   */
+  @JvmOverloads
+  fun deleteOrganizationConnectedAccount(
+    organizationId: String,
+    slug: String,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    requestOptions: RequestOptions? = null
+  ) {
+    val params = mutableListOf<Pair<String, String>>()
+    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
+    params.addIfNotNull("connected_account_id", connectedAccountId)
+    val config =
+      RequestConfig(
+        method = "DELETE",
+        path = "/organizations/${encodePathSegment(organizationId)}/connected_accounts/${encodePathSegment(slug)}",
+        queryParams = params,
+        requestOptions = requestOptions
+      )
+    workos.baseClient.requestVoid(config)
+  }
+
+  /**
+   * Coroutine-aware variant of [deleteOrganizationConnectedAccount]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [deleteOrganizationConnectedAccount] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("deleteOrganizationConnectedAccountSuspend")
+  suspend fun deleteOrganizationConnectedAccountSuspend(
+    organizationId: String,
+    slug: String,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    requestOptions: RequestOptions? = null
+  ) = withContext(Dispatchers.IO) {
+    deleteOrganizationConnectedAccount(organizationId, slug, supportsMultipleConnections, connectedAccountId, requestOptions)
+  }
+
+  /**
+   * List providers for an organization
+   *
+   * Retrieves the organization-owned providers configured for your environment and the organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) information for each. Providers owned by individual users are not included.
+   *
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to list providers and connected accounts for.
+   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the DataIntegrationsListResponse
+   */
+  @JvmOverloads
+  fun listOrganizationDataProviders(
+    organizationId: String,
+    supportsMultipleConnections: Boolean? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationsListResponse {
+    val params = mutableListOf<Pair<String, String>>()
+    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
+    val config =
+      RequestConfig(
+        method = "GET",
+        path = "/organizations/${encodePathSegment(organizationId)}/data_providers",
+        queryParams = params,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, DataIntegrationsListResponse::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [listOrganizationDataProviders]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [listOrganizationDataProviders] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("listOrganizationDataProvidersSuspend")
+  suspend fun listOrganizationDataProvidersSuspend(
+    organizationId: String,
+    supportsMultipleConnections: Boolean? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationsListResponse =
+    withContext(Dispatchers.IO) {
+      listOrganizationDataProviders(organizationId, supportsMultipleConnections, requestOptions)
+    }
+
+  /**
+   * Get a connected account
+   *
+   * Retrieves a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
+   *
+   * @param userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
+   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the user has several for this provider.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the ConnectedAccount
+   */
+  @JvmOverloads
+  fun getUserConnectedAccount(
+    userId: String,
+    slug: String,
+    organizationId: String? = null,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    requestOptions: RequestOptions? = null
+  ): ConnectedAccount {
+    val params = mutableListOf<Pair<String, String>>()
+    params.addIfNotNull("organization_id", organizationId)
+    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
+    params.addIfNotNull("connected_account_id", connectedAccountId)
+    val config =
+      RequestConfig(
+        method = "GET",
+        path = "/user_management/users/${encodePathSegment(userId)}/connected_accounts/${encodePathSegment(slug)}",
+        queryParams = params,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, ConnectedAccount::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [getUserConnectedAccount]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [getUserConnectedAccount] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("getUserConnectedAccountSuspend")
+  suspend fun getUserConnectedAccountSuspend(
+    userId: String,
+    slug: String,
+    organizationId: String? = null,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    requestOptions: RequestOptions? = null
+  ): ConnectedAccount =
+    withContext(Dispatchers.IO) {
+      getUserConnectedAccount(userId, slug, organizationId, supportsMultipleConnections, connectedAccountId, requestOptions)
+    }
+
+  /**
+   * Import a connected account
+   *
+   * Imports a [connected account](https://workos.com/docs/reference/pipes/connected-account) for a user by providing OAuth tokens directly. Use this to migrate existing connections or set up connections without going through the OAuth flow.
+   *
+   * @param userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
+   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+   * @param accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
+   * @param accountIdentifier A developer-attested account identifier; null clears it.
+   * @param config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
+   * @param accessToken The OAuth access token for the connected account.
+   * @param refreshToken The OAuth refresh token for the connected account.
+   * @param expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
+   * @param scopes The OAuth scopes granted for this connection.
+   * @param state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
+   * @param metadata Provider token-response metadata to preserve during import, such as Salesforce instance_url. Only allowlisted, non-sensitive scalar fields from this provider are accepted, including nested fields. Provider refresh responses can update these values. Not accepted on update.
+   * @param connectionIntent Set to `add` to create another connected account. Omit this field for permanent compatibility behavior.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the ConnectedAccount
+   */
+  @JvmOverloads
+  fun createUserConnectedAccount(
+    userId: String,
+    slug: String,
+    organizationId: String? = null,
+    accessToken: String? = null,
+    refreshToken: String? = null,
+    expiresAt: OffsetDateTime? = null,
+    scopes: List<String>? = null,
+    state: PipeConnectedAccountState? = null,
+    requestOptions: RequestOptions? = null,
+    accountDisplayName: String? = null,
+    accountIdentifier: String? = null,
+    config: Map<String, String>? = null,
+    metadata: Map<String, Any>? = null,
+    connectionIntent: String? = null
+  ): ConnectedAccount {
+    val params = mutableListOf<Pair<String, String>>()
+    params.addIfNotNull("organization_id", organizationId)
+    val body =
+      bodyOf(
+        "account_display_name" to accountDisplayName,
+        "account_identifier" to accountIdentifier,
+        "config" to config,
+        "access_token" to accessToken,
+        "refresh_token" to refreshToken,
+        "expires_at" to expiresAt,
+        "scopes" to scopes,
+        "state" to state,
+        "metadata" to metadata,
+        "connection_intent" to connectionIntent
+      )
+    val config =
+      RequestConfig(
+        method = "POST",
+        path = "/user_management/users/${encodePathSegment(userId)}/connected_accounts/${encodePathSegment(slug)}",
+        queryParams = params,
+        body = body,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, ConnectedAccount::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [createUserConnectedAccount]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [createUserConnectedAccount] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("createUserConnectedAccountSuspend")
+  suspend fun createUserConnectedAccountSuspend(
+    userId: String,
+    slug: String,
+    organizationId: String? = null,
+    accessToken: String? = null,
+    refreshToken: String? = null,
+    expiresAt: OffsetDateTime? = null,
+    scopes: List<String>? = null,
+    state: PipeConnectedAccountState? = null,
+    requestOptions: RequestOptions? = null,
+    accountDisplayName: String? = null,
+    accountIdentifier: String? = null,
+    config: Map<String, String>? = null,
+    metadata: Map<String, Any>? = null,
+    connectionIntent: String? = null
+  ): ConnectedAccount =
+    withContext(Dispatchers.IO) {
+      createUserConnectedAccount(
+        userId,
+        slug,
+        organizationId,
+        accessToken,
+        refreshToken,
+        expiresAt,
+        scopes,
+        state,
+        requestOptions,
+        accountDisplayName,
+        accountIdentifier,
+        config,
+        metadata,
+        connectionIntent
+      )
+    }
+
+  /**
+   * Update a connected account
+   *
+   * Updates a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
+   *
+   * @param userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
+   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+   * @param supportsMultipleConnections Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
+   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
+   * @param connectionIntent Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
+   * @param accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
+   * @param accountIdentifier A developer-attested account identifier; null clears it.
+   * @param config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
+   * @param accessToken The OAuth access token for the connected account.
+   * @param refreshToken The OAuth refresh token for the connected account.
+   * @param expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
+   * @param scopes The OAuth scopes granted for this connection.
+   * @param state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the ConnectedAccount
+   */
+  @JvmOverloads
+  fun updateUserConnectedAccount(
+    userId: String,
+    slug: String,
+    organizationId: String? = null,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    accessToken: String? = null,
+    refreshToken: String? = null,
+    expiresAt: OffsetDateTime? = null,
+    scopes: List<String>? = null,
+    state: PipeConnectedAccountState? = null,
+    requestOptions: RequestOptions? = null,
+    connectionIntent: String? = null,
+    accountDisplayName: String? = null,
+    accountIdentifier: String? = null,
+    config: Map<String, String>? = null
+  ): ConnectedAccount {
+    val params = mutableListOf<Pair<String, String>>()
+    params.addIfNotNull("organization_id", organizationId)
+    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
+    params.addIfNotNull("connected_account_id", connectedAccountId)
+    connectionIntent?.let { params += "connection_intent" to it.toString() }
+    val body =
+      bodyOf(
+        "account_display_name" to accountDisplayName,
+        "account_identifier" to accountIdentifier,
+        "config" to config,
+        "access_token" to accessToken,
+        "refresh_token" to refreshToken,
+        "expires_at" to expiresAt,
+        "scopes" to scopes,
+        "state" to state
+      )
+    val config =
+      RequestConfig(
+        method = "PUT",
+        path = "/user_management/users/${encodePathSegment(userId)}/connected_accounts/${encodePathSegment(slug)}",
+        queryParams = params,
+        body = body,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, ConnectedAccount::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [updateUserConnectedAccount]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [updateUserConnectedAccount] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("updateUserConnectedAccountSuspend")
+  suspend fun updateUserConnectedAccountSuspend(
+    userId: String,
+    slug: String,
+    organizationId: String? = null,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    accessToken: String? = null,
+    refreshToken: String? = null,
+    expiresAt: OffsetDateTime? = null,
+    scopes: List<String>? = null,
+    state: PipeConnectedAccountState? = null,
+    requestOptions: RequestOptions? = null,
+    connectionIntent: String? = null,
+    accountDisplayName: String? = null,
+    accountIdentifier: String? = null,
+    config: Map<String, String>? = null
+  ): ConnectedAccount =
+    withContext(Dispatchers.IO) {
+      updateUserConnectedAccount(
+        userId,
+        slug,
+        organizationId,
+        supportsMultipleConnections,
+        connectedAccountId,
+        accessToken,
+        refreshToken,
+        expiresAt,
+        scopes,
+        state,
+        requestOptions,
+        connectionIntent,
+        accountDisplayName,
+        accountIdentifier,
+        config
+      )
+    }
+
+  /**
+   * Delete a connected account
+   *
+   * Disconnects WorkOS's account for the user, including removing any stored access and refresh tokens. The user will need to reauthorize if they want to reconnect. Access is not revoked on the provider side, except for the WorkOS OAuth provider, whose underlying AuthKit grant is revoked.
+   *
+   * @param userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
+   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
+   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   */
+  @JvmOverloads
+  fun deleteUserConnectedAccount(
+    userId: String,
+    slug: String,
+    organizationId: String? = null,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    requestOptions: RequestOptions? = null
+  ) {
+    val params = mutableListOf<Pair<String, String>>()
+    params.addIfNotNull("organization_id", organizationId)
+    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
+    params.addIfNotNull("connected_account_id", connectedAccountId)
+    val config =
+      RequestConfig(
+        method = "DELETE",
+        path = "/user_management/users/${encodePathSegment(userId)}/connected_accounts/${encodePathSegment(slug)}",
+        queryParams = params,
+        requestOptions = requestOptions
+      )
+    workos.baseClient.requestVoid(config)
+  }
+
+  /**
+   * Coroutine-aware variant of [deleteUserConnectedAccount]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [deleteUserConnectedAccount] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("deleteUserConnectedAccountSuspend")
+  suspend fun deleteUserConnectedAccountSuspend(
+    userId: String,
+    slug: String,
+    organizationId: String? = null,
+    supportsMultipleConnections: Boolean? = null,
+    connectedAccountId: String? = null,
+    requestOptions: RequestOptions? = null
+  ) = withContext(Dispatchers.IO) {
+    deleteUserConnectedAccount(userId, slug, organizationId, supportsMultipleConnections, connectedAccountId, requestOptions)
+  }
+
+  /**
+   * List providers for a user
+   *
+   * Retrieves a list of available providers and the user's connection status for each. Returns all providers configured for your environment, along with the user's [connected account](https://workos.com/docs/reference/pipes/connected-account) information where applicable.
+   *
+   * @param userId A [User](https://workos.com/docs/reference/authkit/user) identifier to list providers and connected accounts for.
+   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter to filter connections for a specific organization.
+   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the DataIntegrationsListResponse
+   */
+  @JvmOverloads
+  fun listUserDataProviders(
+    userId: String,
+    organizationId: String? = null,
+    supportsMultipleConnections: Boolean? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationsListResponse {
+    val params = mutableListOf<Pair<String, String>>()
+    params.addIfNotNull("organization_id", organizationId)
+    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
+    val config =
+      RequestConfig(
+        method = "GET",
+        path = "/user_management/users/${encodePathSegment(userId)}/data_providers",
+        queryParams = params,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, DataIntegrationsListResponse::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [listUserDataProviders]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [listUserDataProviders] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("listUserDataProvidersSuspend")
+  suspend fun listUserDataProvidersSuspend(
+    userId: String,
+    organizationId: String? = null,
+    supportsMultipleConnections: Boolean? = null,
+    requestOptions: RequestOptions? = null
+  ): DataIntegrationsListResponse =
+    withContext(Dispatchers.IO) {
+      listUserDataProviders(userId, organizationId, supportsMultipleConnections, requestOptions)
+    }
+
+  /**
    * List data integrations
    *
    * Lists the environment's data integrations configured with `custom` or `organization` credentials, including custom providers and API key integrations. Both user-owned and organization-owned roots are returned, each as its own row with an `ownership`; filter with `ownership` to return only one kind.
@@ -1139,894 +2018,5 @@ class Pipes(
   ): DataIntegrationAccessTokenResponse =
     withContext(Dispatchers.IO) {
       getAccessToken(provider, userId, organizationId, connectedAccountId, connectionOwner, supportsMultipleConnections, requestOptions)
-    }
-
-  /**
-   * List providers for an organization
-   *
-   * Returns a list of all providers available to the specified organization, along with any configured custom OAuth scopes, enabled state, and organization-managed credentials where applicable.
-   *
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to list provider configurations for.
-   * @param ownership Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   *
-   * @return the DataIntegrationConfigurationListResponse
-   */
-  @JvmOverloads
-  fun listOrganizationDataIntegrationConfigurations(
-    organizationId: String,
-    ownership: PipesOwnership? = null,
-    requestOptions: RequestOptions? = null
-  ): DataIntegrationConfigurationListResponse {
-    val params = mutableListOf<Pair<String, String>>()
-    ownership?.let { params += "ownership" to it.value }
-    val config =
-      RequestConfig(
-        method = "GET",
-        path = "/organizations/${encodePathSegment(organizationId)}/data_integration_configurations",
-        queryParams = params,
-        requestOptions = requestOptions
-      )
-    return workos.baseClient.request(config, DataIntegrationConfigurationListResponse::class.java)
-  }
-
-  /**
-   * Coroutine-aware variant of [listOrganizationDataIntegrationConfigurations]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [listOrganizationDataIntegrationConfigurations] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("listOrganizationDataIntegrationConfigurationsSuspend")
-  suspend fun listOrganizationDataIntegrationConfigurationsSuspend(
-    organizationId: String,
-    ownership: PipesOwnership? = null,
-    requestOptions: RequestOptions? = null
-  ): DataIntegrationConfigurationListResponse =
-    withContext(Dispatchers.IO) {
-      listOrganizationDataIntegrationConfigurations(organizationId, ownership, requestOptions)
-    }
-
-  /**
-   * Configure a provider for an organization
-   *
-   * Creates or updates an organization's provider configuration. Use this endpoint to enable or disable a provider, set custom OAuth scopes, or supply organization-managed OAuth credentials.
-   *
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to configure the provider for.
-   * @param slug The slug identifier of the provider to configure (e.g., `github`, `slack`, `notion`).
-   * @param ownership Select the provider configuration for `user` connections or `organization` shared connections. Defaults to `user`; never falls back to the other ownership.
-   * @param enabled Whether the provider is enabled for the organization.
-   * @param scopes The OAuth scopes to request for the organization. Pass `null` to inherit the provider scopes.
-   * @param clientId The OAuth client ID of the organization's own application. Providing it replaces the stored credentials. Omit both fields to preserve them. Only accepted for providers whose credentials are supplied by the organization.
-   * @param clientSecret The OAuth client secret of the organization's own application. Requires `client_id`. Omit it for eligible public OAuth clients.
-   * @param config Provider-specific config values to set for the organization, keyed by config field. Only fields the provider declares are accepted, and each value must match that field's pattern. Accepted only for providers whose credentials are organization-managed; for shared or custom credential providers, config belongs on the integration itself (via the data-integrations API) and supplying it here is rejected.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   *
-   * @return the DataIntegrationConfigurationResponse
-   */
-  @JvmOverloads
-  fun updateOrganizationDataIntegrationConfiguration(
-    organizationId: String,
-    slug: String,
-    ownership: PipesOwnership? = null,
-    enabled: Boolean? = null,
-    scopes: List<String>? = null,
-    clientId: String? = null,
-    clientSecret: String? = null,
-    config: Map<String, String>? = null,
-    requestOptions: RequestOptions? = null
-  ): DataIntegrationConfigurationResponse {
-    val params = mutableListOf<Pair<String, String>>()
-    ownership?.let { params += "ownership" to it.value }
-    val body =
-      bodyOf(
-        "enabled" to enabled,
-        "scopes" to scopes,
-        "client_id" to clientId,
-        "client_secret" to clientSecret,
-        "config" to config
-      )
-    val config =
-      RequestConfig(
-        method = "PUT",
-        path = "/organizations/${encodePathSegment(organizationId)}/data_integration_configurations/${encodePathSegment(slug)}",
-        queryParams = params,
-        body = body,
-        requestOptions = requestOptions
-      )
-    return workos.baseClient.request(config, DataIntegrationConfigurationResponse::class.java)
-  }
-
-  /**
-   * Coroutine-aware variant of [updateOrganizationDataIntegrationConfiguration]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [updateOrganizationDataIntegrationConfiguration] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("updateOrganizationDataIntegrationConfigurationSuspend")
-  suspend fun updateOrganizationDataIntegrationConfigurationSuspend(
-    organizationId: String,
-    slug: String,
-    ownership: PipesOwnership? = null,
-    enabled: Boolean? = null,
-    scopes: List<String>? = null,
-    clientId: String? = null,
-    clientSecret: String? = null,
-    config: Map<String, String>? = null,
-    requestOptions: RequestOptions? = null
-  ): DataIntegrationConfigurationResponse =
-    withContext(Dispatchers.IO) {
-      updateOrganizationDataIntegrationConfiguration(
-        organizationId,
-        slug,
-        ownership,
-        enabled,
-        scopes,
-        clientId,
-        clientSecret,
-        config,
-        requestOptions
-      )
-    }
-
-  /**
-   * Get an organization connected account
-   *
-   * Retrieves an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
-   *
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
-   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the organization has several for this provider.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   *
-   * @return the ConnectedAccount
-   */
-  @JvmOverloads
-  fun getOrganizationConnectedAccount(
-    organizationId: String,
-    slug: String,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    requestOptions: RequestOptions? = null
-  ): ConnectedAccount {
-    val params = mutableListOf<Pair<String, String>>()
-    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
-    params.addIfNotNull("connected_account_id", connectedAccountId)
-    val config =
-      RequestConfig(
-        method = "GET",
-        path = "/organizations/${encodePathSegment(organizationId)}/connected_accounts/${encodePathSegment(slug)}",
-        queryParams = params,
-        requestOptions = requestOptions
-      )
-    return workos.baseClient.request(config, ConnectedAccount::class.java)
-  }
-
-  /**
-   * Coroutine-aware variant of [getOrganizationConnectedAccount]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [getOrganizationConnectedAccount] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("getOrganizationConnectedAccountSuspend")
-  suspend fun getOrganizationConnectedAccountSuspend(
-    organizationId: String,
-    slug: String,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    requestOptions: RequestOptions? = null
-  ): ConnectedAccount =
-    withContext(Dispatchers.IO) {
-      getOrganizationConnectedAccount(organizationId, slug, supportsMultipleConnections, connectedAccountId, requestOptions)
-    }
-
-  /**
-   * Import an organization connected account
-   *
-   * Imports an organization-owned [connected account](https://workos.com/docs/reference/pipes/connected-account) by providing OAuth tokens directly. Omit `connection_intent` to create only the compatibility connection, or set it to `add` to explicitly create another connection. This creation-only endpoint does not accept `connected_account_id` or reauthorization intent.
-   *
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
-   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-   * @param userId The [User](https://workos.com/docs/reference/authkit/user) identifier of the organization member on whose behalf the connected account is being imported or updated. The user must be an active member of the organization.
-   * @param accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
-   * @param accountIdentifier A developer-attested account identifier; null clears it.
-   * @param config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
-   * @param accessToken The OAuth access token for the connected account.
-   * @param refreshToken The OAuth refresh token for the connected account.
-   * @param expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
-   * @param scopes The OAuth scopes granted for this connection.
-   * @param state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
-   * @param metadata Provider token-response metadata to preserve during import, such as Salesforce instance_url. Only allowlisted, non-sensitive scalar fields from this provider are accepted, including nested fields. Provider refresh responses can update these values. Not accepted on update.
-   * @param connectionIntent Set to `add` to create another connected account. Omit this field for permanent compatibility behavior.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   *
-   * @return the ConnectedAccount
-   */
-  fun createOrganizationConnectedAccount(
-    organizationId: String,
-    slug: String,
-    accessToken: String? = null,
-    refreshToken: String? = null,
-    expiresAt: OffsetDateTime? = null,
-    scopes: List<String>? = null,
-    state: PipeConnectedAccountState? = null,
-    requestOptions: RequestOptions? = null,
-    userId: String,
-    accountDisplayName: String? = null,
-    accountIdentifier: String? = null,
-    config: Map<String, String>? = null,
-    metadata: Map<String, Any>? = null,
-    connectionIntent: String? = null
-  ): ConnectedAccount {
-    val body =
-      bodyOf(
-        "user_id" to userId,
-        "account_display_name" to accountDisplayName,
-        "account_identifier" to accountIdentifier,
-        "config" to config,
-        "access_token" to accessToken,
-        "refresh_token" to refreshToken,
-        "expires_at" to expiresAt,
-        "scopes" to scopes,
-        "state" to state,
-        "metadata" to metadata,
-        "connection_intent" to connectionIntent
-      )
-    val config =
-      RequestConfig(
-        method = "POST",
-        path = "/organizations/${encodePathSegment(organizationId)}/connected_accounts/${encodePathSegment(slug)}",
-        body = body,
-        requestOptions = requestOptions
-      )
-    return workos.baseClient.request(config, ConnectedAccount::class.java)
-  }
-
-  /**
-   * Coroutine-aware variant of [createOrganizationConnectedAccount]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [createOrganizationConnectedAccount] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("createOrganizationConnectedAccountSuspend")
-  suspend fun createOrganizationConnectedAccountSuspend(
-    organizationId: String,
-    slug: String,
-    accessToken: String? = null,
-    refreshToken: String? = null,
-    expiresAt: OffsetDateTime? = null,
-    scopes: List<String>? = null,
-    state: PipeConnectedAccountState? = null,
-    requestOptions: RequestOptions? = null,
-    userId: String,
-    accountDisplayName: String? = null,
-    accountIdentifier: String? = null,
-    config: Map<String, String>? = null,
-    metadata: Map<String, Any>? = null,
-    connectionIntent: String? = null
-  ): ConnectedAccount =
-    withContext(Dispatchers.IO) {
-      createOrganizationConnectedAccount(
-        organizationId,
-        slug,
-        accessToken,
-        refreshToken,
-        expiresAt,
-        scopes,
-        state,
-        requestOptions,
-        userId,
-        accountDisplayName,
-        accountIdentifier,
-        config,
-        metadata,
-        connectionIntent
-      )
-    }
-
-  /**
-   * Update an organization connected account
-   *
-   * Updates an organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
-   *
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
-   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-   * @param supportsMultipleConnections Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
-   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
-   * @param connectionIntent Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
-   * @param userId The [User](https://workos.com/docs/reference/authkit/user) identifier of the organization member on whose behalf the connected account is being imported or updated. The user must be an active member of the organization.
-   * @param accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
-   * @param accountIdentifier A developer-attested account identifier; null clears it.
-   * @param config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
-   * @param accessToken The OAuth access token for the connected account.
-   * @param refreshToken The OAuth refresh token for the connected account.
-   * @param expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
-   * @param scopes The OAuth scopes granted for this connection.
-   * @param state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   *
-   * @return the ConnectedAccount
-   */
-  fun updateOrganizationConnectedAccount(
-    organizationId: String,
-    slug: String,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    accessToken: String? = null,
-    refreshToken: String? = null,
-    expiresAt: OffsetDateTime? = null,
-    scopes: List<String>? = null,
-    state: PipeConnectedAccountState? = null,
-    requestOptions: RequestOptions? = null,
-    userId: String,
-    connectionIntent: String? = null,
-    accountDisplayName: String? = null,
-    accountIdentifier: String? = null,
-    config: Map<String, String>? = null
-  ): ConnectedAccount {
-    val params = mutableListOf<Pair<String, String>>()
-    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
-    params.addIfNotNull("connected_account_id", connectedAccountId)
-    connectionIntent?.let { params += "connection_intent" to it.toString() }
-    val body =
-      bodyOf(
-        "user_id" to userId,
-        "account_display_name" to accountDisplayName,
-        "account_identifier" to accountIdentifier,
-        "config" to config,
-        "access_token" to accessToken,
-        "refresh_token" to refreshToken,
-        "expires_at" to expiresAt,
-        "scopes" to scopes,
-        "state" to state
-      )
-    val config =
-      RequestConfig(
-        method = "PUT",
-        path = "/organizations/${encodePathSegment(organizationId)}/connected_accounts/${encodePathSegment(slug)}",
-        queryParams = params,
-        body = body,
-        requestOptions = requestOptions
-      )
-    return workos.baseClient.request(config, ConnectedAccount::class.java)
-  }
-
-  /**
-   * Coroutine-aware variant of [updateOrganizationConnectedAccount]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [updateOrganizationConnectedAccount] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("updateOrganizationConnectedAccountSuspend")
-  suspend fun updateOrganizationConnectedAccountSuspend(
-    organizationId: String,
-    slug: String,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    accessToken: String? = null,
-    refreshToken: String? = null,
-    expiresAt: OffsetDateTime? = null,
-    scopes: List<String>? = null,
-    state: PipeConnectedAccountState? = null,
-    requestOptions: RequestOptions? = null,
-    userId: String,
-    connectionIntent: String? = null,
-    accountDisplayName: String? = null,
-    accountIdentifier: String? = null,
-    config: Map<String, String>? = null
-  ): ConnectedAccount =
-    withContext(Dispatchers.IO) {
-      updateOrganizationConnectedAccount(
-        organizationId,
-        slug,
-        supportsMultipleConnections,
-        connectedAccountId,
-        accessToken,
-        refreshToken,
-        expiresAt,
-        scopes,
-        state,
-        requestOptions,
-        userId,
-        connectionIntent,
-        accountDisplayName,
-        accountIdentifier,
-        config
-      )
-    }
-
-  /**
-   * Delete an organization connected account
-   *
-   * Disconnects the organization's account for the provider, including removing any stored access and refresh tokens. A member will need to reauthorize if the organization wants to reconnect. This does not revoke access on the provider side.
-   *
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier.
-   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   */
-  @JvmOverloads
-  fun deleteOrganizationConnectedAccount(
-    organizationId: String,
-    slug: String,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    requestOptions: RequestOptions? = null
-  ) {
-    val params = mutableListOf<Pair<String, String>>()
-    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
-    params.addIfNotNull("connected_account_id", connectedAccountId)
-    val config =
-      RequestConfig(
-        method = "DELETE",
-        path = "/organizations/${encodePathSegment(organizationId)}/connected_accounts/${encodePathSegment(slug)}",
-        queryParams = params,
-        requestOptions = requestOptions
-      )
-    workos.baseClient.requestVoid(config)
-  }
-
-  /**
-   * Coroutine-aware variant of [deleteOrganizationConnectedAccount]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [deleteOrganizationConnectedAccount] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("deleteOrganizationConnectedAccountSuspend")
-  suspend fun deleteOrganizationConnectedAccountSuspend(
-    organizationId: String,
-    slug: String,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    requestOptions: RequestOptions? = null
-  ) = withContext(Dispatchers.IO) {
-    deleteOrganizationConnectedAccount(organizationId, slug, supportsMultipleConnections, connectedAccountId, requestOptions)
-  }
-
-  /**
-   * List providers for an organization
-   *
-   * Retrieves the organization-owned providers configured for your environment and the organization's [connected account](https://workos.com/docs/reference/pipes/connected-account) information for each. Providers owned by individual users are not included.
-   *
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier to list providers and connected accounts for.
-   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   *
-   * @return the DataIntegrationsListResponse
-   */
-  @JvmOverloads
-  fun listOrganizationDataProviders(
-    organizationId: String,
-    supportsMultipleConnections: Boolean? = null,
-    requestOptions: RequestOptions? = null
-  ): DataIntegrationsListResponse {
-    val params = mutableListOf<Pair<String, String>>()
-    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
-    val config =
-      RequestConfig(
-        method = "GET",
-        path = "/organizations/${encodePathSegment(organizationId)}/data_providers",
-        queryParams = params,
-        requestOptions = requestOptions
-      )
-    return workos.baseClient.request(config, DataIntegrationsListResponse::class.java)
-  }
-
-  /**
-   * Coroutine-aware variant of [listOrganizationDataProviders]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [listOrganizationDataProviders] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("listOrganizationDataProvidersSuspend")
-  suspend fun listOrganizationDataProvidersSuspend(
-    organizationId: String,
-    supportsMultipleConnections: Boolean? = null,
-    requestOptions: RequestOptions? = null
-  ): DataIntegrationsListResponse =
-    withContext(Dispatchers.IO) {
-      listOrganizationDataProviders(organizationId, supportsMultipleConnections, requestOptions)
-    }
-
-  /**
-   * Get a connected account
-   *
-   * Retrieves a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) for a specific provider.
-   *
-   * @param userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
-   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select a specific connection when the user has several for this provider.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   *
-   * @return the ConnectedAccount
-   */
-  @JvmOverloads
-  fun getUserConnectedAccount(
-    userId: String,
-    slug: String,
-    organizationId: String? = null,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    requestOptions: RequestOptions? = null
-  ): ConnectedAccount {
-    val params = mutableListOf<Pair<String, String>>()
-    params.addIfNotNull("organization_id", organizationId)
-    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
-    params.addIfNotNull("connected_account_id", connectedAccountId)
-    val config =
-      RequestConfig(
-        method = "GET",
-        path = "/user_management/users/${encodePathSegment(userId)}/connected_accounts/${encodePathSegment(slug)}",
-        queryParams = params,
-        requestOptions = requestOptions
-      )
-    return workos.baseClient.request(config, ConnectedAccount::class.java)
-  }
-
-  /**
-   * Coroutine-aware variant of [getUserConnectedAccount]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [getUserConnectedAccount] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("getUserConnectedAccountSuspend")
-  suspend fun getUserConnectedAccountSuspend(
-    userId: String,
-    slug: String,
-    organizationId: String? = null,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    requestOptions: RequestOptions? = null
-  ): ConnectedAccount =
-    withContext(Dispatchers.IO) {
-      getUserConnectedAccount(userId, slug, organizationId, supportsMultipleConnections, connectedAccountId, requestOptions)
-    }
-
-  /**
-   * Import a connected account
-   *
-   * Imports a [connected account](https://workos.com/docs/reference/pipes/connected-account) for a user by providing OAuth tokens directly. Use this to migrate existing connections or set up connections without going through the OAuth flow.
-   *
-   * @param userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
-   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-   * @param accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
-   * @param accountIdentifier A developer-attested account identifier; null clears it.
-   * @param config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
-   * @param accessToken The OAuth access token for the connected account.
-   * @param refreshToken The OAuth refresh token for the connected account.
-   * @param expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
-   * @param scopes The OAuth scopes granted for this connection.
-   * @param state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
-   * @param metadata Provider token-response metadata to preserve during import, such as Salesforce instance_url. Only allowlisted, non-sensitive scalar fields from this provider are accepted, including nested fields. Provider refresh responses can update these values. Not accepted on update.
-   * @param connectionIntent Set to `add` to create another connected account. Omit this field for permanent compatibility behavior.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   *
-   * @return the ConnectedAccount
-   */
-  @JvmOverloads
-  fun createUserConnectedAccount(
-    userId: String,
-    slug: String,
-    organizationId: String? = null,
-    accessToken: String? = null,
-    refreshToken: String? = null,
-    expiresAt: OffsetDateTime? = null,
-    scopes: List<String>? = null,
-    state: PipeConnectedAccountState? = null,
-    requestOptions: RequestOptions? = null,
-    accountDisplayName: String? = null,
-    accountIdentifier: String? = null,
-    config: Map<String, String>? = null,
-    metadata: Map<String, Any>? = null,
-    connectionIntent: String? = null
-  ): ConnectedAccount {
-    val params = mutableListOf<Pair<String, String>>()
-    params.addIfNotNull("organization_id", organizationId)
-    val body =
-      bodyOf(
-        "account_display_name" to accountDisplayName,
-        "account_identifier" to accountIdentifier,
-        "config" to config,
-        "access_token" to accessToken,
-        "refresh_token" to refreshToken,
-        "expires_at" to expiresAt,
-        "scopes" to scopes,
-        "state" to state,
-        "metadata" to metadata,
-        "connection_intent" to connectionIntent
-      )
-    val config =
-      RequestConfig(
-        method = "POST",
-        path = "/user_management/users/${encodePathSegment(userId)}/connected_accounts/${encodePathSegment(slug)}",
-        queryParams = params,
-        body = body,
-        requestOptions = requestOptions
-      )
-    return workos.baseClient.request(config, ConnectedAccount::class.java)
-  }
-
-  /**
-   * Coroutine-aware variant of [createUserConnectedAccount]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [createUserConnectedAccount] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("createUserConnectedAccountSuspend")
-  suspend fun createUserConnectedAccountSuspend(
-    userId: String,
-    slug: String,
-    organizationId: String? = null,
-    accessToken: String? = null,
-    refreshToken: String? = null,
-    expiresAt: OffsetDateTime? = null,
-    scopes: List<String>? = null,
-    state: PipeConnectedAccountState? = null,
-    requestOptions: RequestOptions? = null,
-    accountDisplayName: String? = null,
-    accountIdentifier: String? = null,
-    config: Map<String, String>? = null,
-    metadata: Map<String, Any>? = null,
-    connectionIntent: String? = null
-  ): ConnectedAccount =
-    withContext(Dispatchers.IO) {
-      createUserConnectedAccount(
-        userId,
-        slug,
-        organizationId,
-        accessToken,
-        refreshToken,
-        expiresAt,
-        scopes,
-        state,
-        requestOptions,
-        accountDisplayName,
-        accountIdentifier,
-        config,
-        metadata,
-        connectionIntent
-      )
-    }
-
-  /**
-   * Update a connected account
-   *
-   * Updates a user's [connected account](https://workos.com/docs/reference/pipes/connected-account) tokens, scopes, state, or provider configuration for a specific provider.
-   *
-   * @param userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
-   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-   * @param supportsMultipleConnections Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection.
-   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update.
-   * @param connectionIntent Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior.
-   * @param accountDisplayName A mutable, non-unique connection label; null clears it. Not an account identifier.
-   * @param accountIdentifier A developer-attested account identifier; null clears it.
-   * @param config Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections.
-   * @param accessToken The OAuth access token for the connected account.
-   * @param refreshToken The OAuth refresh token for the connected account.
-   * @param expiresAt The ISO-8601 timestamp when the access token expires. Required when `access_token` is provided for tokens that expire.
-   * @param scopes The OAuth scopes granted for this connection.
-   * @param state Explicitly set the state of the connected account. When omitted, the state is derived from the token combination provided.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   *
-   * @return the ConnectedAccount
-   */
-  @JvmOverloads
-  fun updateUserConnectedAccount(
-    userId: String,
-    slug: String,
-    organizationId: String? = null,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    accessToken: String? = null,
-    refreshToken: String? = null,
-    expiresAt: OffsetDateTime? = null,
-    scopes: List<String>? = null,
-    state: PipeConnectedAccountState? = null,
-    requestOptions: RequestOptions? = null,
-    connectionIntent: String? = null,
-    accountDisplayName: String? = null,
-    accountIdentifier: String? = null,
-    config: Map<String, String>? = null
-  ): ConnectedAccount {
-    val params = mutableListOf<Pair<String, String>>()
-    params.addIfNotNull("organization_id", organizationId)
-    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
-    params.addIfNotNull("connected_account_id", connectedAccountId)
-    connectionIntent?.let { params += "connection_intent" to it.toString() }
-    val body =
-      bodyOf(
-        "account_display_name" to accountDisplayName,
-        "account_identifier" to accountIdentifier,
-        "config" to config,
-        "access_token" to accessToken,
-        "refresh_token" to refreshToken,
-        "expires_at" to expiresAt,
-        "scopes" to scopes,
-        "state" to state
-      )
-    val config =
-      RequestConfig(
-        method = "PUT",
-        path = "/user_management/users/${encodePathSegment(userId)}/connected_accounts/${encodePathSegment(slug)}",
-        queryParams = params,
-        body = body,
-        requestOptions = requestOptions
-      )
-    return workos.baseClient.request(config, ConnectedAccount::class.java)
-  }
-
-  /**
-   * Coroutine-aware variant of [updateUserConnectedAccount]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [updateUserConnectedAccount] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("updateUserConnectedAccountSuspend")
-  suspend fun updateUserConnectedAccountSuspend(
-    userId: String,
-    slug: String,
-    organizationId: String? = null,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    accessToken: String? = null,
-    refreshToken: String? = null,
-    expiresAt: OffsetDateTime? = null,
-    scopes: List<String>? = null,
-    state: PipeConnectedAccountState? = null,
-    requestOptions: RequestOptions? = null,
-    connectionIntent: String? = null,
-    accountDisplayName: String? = null,
-    accountIdentifier: String? = null,
-    config: Map<String, String>? = null
-  ): ConnectedAccount =
-    withContext(Dispatchers.IO) {
-      updateUserConnectedAccount(
-        userId,
-        slug,
-        organizationId,
-        supportsMultipleConnections,
-        connectedAccountId,
-        accessToken,
-        refreshToken,
-        expiresAt,
-        scopes,
-        state,
-        requestOptions,
-        connectionIntent,
-        accountDisplayName,
-        accountIdentifier,
-        config
-      )
-    }
-
-  /**
-   * Delete a connected account
-   *
-   * Disconnects WorkOS's account for the user, including removing any stored access and refresh tokens. The user will need to reauthorize if they want to reconnect. Access is not revoked on the provider side, except for the WorkOS OAuth provider, whose underlying AuthKit grant is revoked.
-   *
-   * @param userId A [User](https://workos.com/docs/reference/authkit/user) identifier.
-   * @param slug The slug identifier of the provider (e.g., `github`, `slack`, `notion`).
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter if the connection is scoped to an organization.
-   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-   * @param connectedAccountId A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to delete.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   */
-  @JvmOverloads
-  fun deleteUserConnectedAccount(
-    userId: String,
-    slug: String,
-    organizationId: String? = null,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    requestOptions: RequestOptions? = null
-  ) {
-    val params = mutableListOf<Pair<String, String>>()
-    params.addIfNotNull("organization_id", organizationId)
-    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
-    params.addIfNotNull("connected_account_id", connectedAccountId)
-    val config =
-      RequestConfig(
-        method = "DELETE",
-        path = "/user_management/users/${encodePathSegment(userId)}/connected_accounts/${encodePathSegment(slug)}",
-        queryParams = params,
-        requestOptions = requestOptions
-      )
-    workos.baseClient.requestVoid(config)
-  }
-
-  /**
-   * Coroutine-aware variant of [deleteUserConnectedAccount]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [deleteUserConnectedAccount] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("deleteUserConnectedAccountSuspend")
-  suspend fun deleteUserConnectedAccountSuspend(
-    userId: String,
-    slug: String,
-    organizationId: String? = null,
-    supportsMultipleConnections: Boolean? = null,
-    connectedAccountId: String? = null,
-    requestOptions: RequestOptions? = null
-  ) = withContext(Dispatchers.IO) {
-    deleteUserConnectedAccount(userId, slug, organizationId, supportsMultipleConnections, connectedAccountId, requestOptions)
-  }
-
-  /**
-   * List providers for a user
-   *
-   * Retrieves a list of available providers and the user's connection status for each. Returns all providers configured for your environment, along with the user's [connected account](https://workos.com/docs/reference/pipes/connected-account) information where applicable.
-   *
-   * @param userId A [User](https://workos.com/docs/reference/authkit/user) identifier to list providers and connected accounts for.
-   * @param organizationId An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter to filter connections for a specific organization.
-   * @param supportsMultipleConnections Set to `true` to use the plural connection contract. When omitted or `false`, only the compatibility connection is considered.
-   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
-   *
-   * @return the DataIntegrationsListResponse
-   */
-  @JvmOverloads
-  fun listUserDataProviders(
-    userId: String,
-    organizationId: String? = null,
-    supportsMultipleConnections: Boolean? = null,
-    requestOptions: RequestOptions? = null
-  ): DataIntegrationsListResponse {
-    val params = mutableListOf<Pair<String, String>>()
-    params.addIfNotNull("organization_id", organizationId)
-    supportsMultipleConnections?.let { params += "supports_multiple_connections" to it.toString() }
-    val config =
-      RequestConfig(
-        method = "GET",
-        path = "/user_management/users/${encodePathSegment(userId)}/data_providers",
-        queryParams = params,
-        requestOptions = requestOptions
-      )
-    return workos.baseClient.request(config, DataIntegrationsListResponse::class.java)
-  }
-
-  /**
-   * Coroutine-aware variant of [listUserDataProviders]. Use this from
-   * a `suspend` function or coroutine scope.
-   *
-   * Delegates to the blocking [listUserDataProviders] under
-   * `withContext(Dispatchers.IO)`, so this is safe to call from any
-   * coroutine dispatcher (including `Dispatchers.Main`).
-   */
-  @JvmName("listUserDataProvidersSuspend")
-  suspend fun listUserDataProvidersSuspend(
-    userId: String,
-    organizationId: String? = null,
-    supportsMultipleConnections: Boolean? = null,
-    requestOptions: RequestOptions? = null
-  ): DataIntegrationsListResponse =
-    withContext(Dispatchers.IO) {
-      listUserDataProviders(userId, organizationId, supportsMultipleConnections, requestOptions)
     }
 }
