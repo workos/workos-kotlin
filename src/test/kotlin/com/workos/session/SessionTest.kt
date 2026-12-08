@@ -7,6 +7,8 @@ import com.github.tomakehurst.wiremock.client.WireMock.post
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.JWSHeader
+import com.nimbusds.jose.JWSObject
+import com.nimbusds.jose.Payload
 import com.nimbusds.jose.crypto.RSASSASigner
 import com.nimbusds.jose.jwk.KeyUse
 import com.nimbusds.jose.jwk.RSAKey
@@ -174,6 +176,22 @@ class SessionTest : TestBase() {
   @Test
   fun `authenticate accepts a user sub_profile`() {
     assertTrue(authenticateWithClaims(mapOf("sub_profile" to "user")) is AuthenticateSessionResult.Success)
+  }
+
+  @Test
+  fun `authenticate returns INVALID_JWT for a token that has no exp claim`() {
+    assertEquals(AuthenticateSessionResult.Failure(AuthenticateSessionFailureReason.INVALID_JWT), authenticateWithExp(null))
+  }
+
+  @Test
+  fun `authenticate returns INVALID_JWT for a token whose exp claim is null`() {
+    assertEquals(AuthenticateSessionResult.Failure(AuthenticateSessionFailureReason.INVALID_JWT), authenticateWithExp("null"))
+  }
+
+  @Test
+  fun `authenticate accepts a token whose exp claim is a future time`() {
+    val result = authenticateWithExp("${System.currentTimeMillis() / 1000 + 60}")
+    assertTrue(result is AuthenticateSessionResult.Success, "expected Success, got $result")
   }
 
   @Test
@@ -374,6 +392,23 @@ class SessionTest : TestBase() {
     stubJwks(clientIdOf(workos), jwksJson(rsaKey))
     val accessToken = signJwt(rsaKey, sessionId = "sess_claims", orgId = null, extraClaims = claims)
     val cookieJson = mapper.writeValueAsString(mapOf("accessToken" to accessToken, "refreshToken" to "r"))
+    val sealed = Iron.seal(cookieJson, cookiePassword)
+    return workos.session.authenticateWithSessionCookie(sealed, cookiePassword)
+  }
+
+  /**
+   * Authenticate a token whose payload has [expJson] as the JSON value of the
+   * `exp` member. When [expJson] is null, the payload has no `exp` member.
+   */
+  private fun authenticateWithExp(expJson: String?): AuthenticateSessionResult {
+    val workos = workOSForTest()
+    val rsaKey = RSAKeyGenerator(2048).keyID("k1").keyUse(KeyUse.SIGNATURE).generate()
+    stubJwks(clientIdOf(workos), jwksJson(rsaKey))
+    val expMember = if (expJson == null) "" else ""","exp":$expJson"""
+    val payload = """{"sub":"user_1","sid":"sess_exp","auth_time":${System.currentTimeMillis() / 1000}$expMember}"""
+    val jws = JWSObject(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(rsaKey.keyID).build(), Payload(payload))
+    jws.sign(RSASSASigner(rsaKey))
+    val cookieJson = mapper.writeValueAsString(mapOf("accessToken" to jws.serialize(), "refreshToken" to "r"))
     val sealed = Iron.seal(cookieJson, cookiePassword)
     return workos.session.authenticateWithSessionCookie(sealed, cookiePassword)
   }
