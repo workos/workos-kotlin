@@ -44,7 +44,7 @@ dependencies {
   implementation("com.squareup.okhttp3:okhttp:5.5.1")
 
   // JWT verification + JWKS handling for session helpers (hand-maintained).
-  implementation("com.nimbusds:nimbus-jose-jwt:10.10")
+  implementation("com.nimbusds:nimbus-jose-jwt:10.11")
 
   implementation("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
 
