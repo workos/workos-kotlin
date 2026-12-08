@@ -6,16 +6,16 @@ private const val DESCRIPTION_LIMIT = 500
 private const val UNKNOWN_OAUTH_ERROR_HINT = "The token endpoint rejected the exchange."
 
 /**
- * The one table of hints, keyed by error code. The first six codes come from
- * the token endpoint; the last four are raised by the SDK for failures that
- * have no OAuth code. Any other code gets [UNKNOWN_OAUTH_ERROR_HINT].
+ * The one table of hints, keyed by error code. The first seven codes come
+ * from the token endpoint; the last four are raised by the SDK for failures
+ * that have no OAuth code. Any other code gets [UNKNOWN_OAUTH_ERROR_HINT].
  */
 private val HINTS: Map<String, String> =
   mapOf(
     "invalid_grant" to
-      "The identity token was not accepted. Check its issuer, audience and subject claims against the trust " +
-      "rule, and that it has not expired. A token that was already exchanged is also refused: each exchange " +
-      "needs a new identity token.",
+      "The identity token was not accepted. Check its issuer and subject claims against the trust rule, that " +
+      "its audience is the audience of the client, `urn:workos:client:<client_id>`, and that it has not " +
+      "expired. A token that was already exchanged is also refused: each exchange needs a new identity token.",
     "invalid_target" to
       "The resource is not one the token endpoint accepts. Leave the resource unset to use the default, " +
       "https://api.workos.com.",
@@ -28,6 +28,10 @@ private val HINTS: Map<String, String> =
     "invalid_scope" to "The requested scope is not allowed for this application. Fix the scope or leave it unset.",
     "invalid_request" to
       "The token request was malformed. Check that the token URL points at the `/oauth2/token` endpoint.",
+    // Sent with a 503, which is retried. It surfaces only when the retries run out.
+    "temporarily_unavailable" to
+      "The token endpoint could not reach a service it depends on. The request itself was not at fault, and " +
+      "each retry sent a new identity token. Try again later.",
     WorkloadIdentityException.EXCHANGE_FAILED to
       "The token endpoint could not be reached or kept failing. Check the token URL and try again.",
     WorkloadIdentityException.INVALID_RESPONSE to

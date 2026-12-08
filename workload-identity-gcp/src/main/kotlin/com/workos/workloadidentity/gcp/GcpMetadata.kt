@@ -32,17 +32,18 @@ private const val CAUSE_LIMIT = 16
  * for [audience].
  *
  * It works wherever the metadata server is reachable: Compute Engine, GKE,
- * Cloud Run, Cloud Functions and App Engine. The conventional audience for
- * WorkOS is `https://api.workos.com`.
+ * Cloud Run, Cloud Functions and App Engine. The audience for WorkOS is the
+ * audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
+ * from the client ID.
  *
  * Kotlin usage:
  * ```kotlin
- * val provider = gcpMetadata("https://api.workos.com")
+ * val provider = gcpMetadata("urn:workos:client:client_123")
  * ```
  *
  * Java usage:
  * ```java
- * IdentityTokenProvider provider = GcpMetadata.gcpMetadata("https://api.workos.com");
+ * IdentityTokenProvider provider = GcpMetadata.gcpMetadata("urn:workos:client:client_123");
  * ```
  *
  * The provider makes one request per call, with a 10-second timeout and no

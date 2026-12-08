@@ -123,6 +123,11 @@ internal class CredentialsInterceptor(
    * timeout cancels the call but cannot wake a thread waiting on an exchange,
    * so the wait is bounded here. A timeout or an interrupt becomes the I/O
    * failure OkHttp itself raises for them.
+   *
+   * The default call timeout and the deadline of a token exchange are both 30
+   * seconds. [WorkloadIdentityCredentials] therefore lets a wait that ends
+   * with the deadline of its exchange run until the exchange settles, so the
+   * caller gets the error of the exchange and not a timeout.
    */
   private fun resolve(
     callTimeoutNanos: Long,

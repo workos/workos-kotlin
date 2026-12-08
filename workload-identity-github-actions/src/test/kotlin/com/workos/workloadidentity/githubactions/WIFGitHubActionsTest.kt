@@ -42,13 +42,13 @@ class WIFGitHubActionsTest {
   fun `WIF-GHA-01 gets the request URL with the encoded audience appended and the request token as a bearer`() {
     stubToken("""{"count": 1337, "value": "gha-jwt"}""")
 
-    val token = githubActions("https://api.workos.com", environment()).getToken()
+    val token = githubActions("urn:workos:client:client_123", environment()).getToken()
 
     assertEquals("gha-jwt", token)
     val request = runner.findAll(anyRequestedFor(anyUrl())).single()
     assertEquals("GET", request.method.value())
     // The existing query string is kept and the audience is added to it, percent-encoded.
-    assertEquals("/token?api-version=2.0&audience=https%3A%2F%2Fapi.workos.com", request.url)
+    assertEquals("/token?api-version=2.0&audience=urn%3Aworkos%3Aclient%3Aclient_123", request.url)
     assertEquals("Bearer gha-request-token", request.getHeader("Authorization"))
     assertEquals("application/json", request.getHeader("Accept"))
   }
@@ -77,7 +77,7 @@ class WIFGitHubActionsTest {
     stubToken("""{"value": "gha-jwt"}""")
 
     for (env in listOf(environment(url = null), environment(requestToken = null), environment(url = ""), environment(requestToken = ""))) {
-      val error = assertThrows(IllegalStateException::class.java) { githubActions("https://api.workos.com", env).getToken() }
+      val error = assertThrows(IllegalStateException::class.java) { githubActions("urn:workos:client:client_123", env).getToken() }
       assertTrue(error.message.orEmpty().contains("permissions: id-token: write"), "unexpected message: ${error.message}")
     }
 
@@ -93,7 +93,7 @@ class WIFGitHubActionsTest {
     for (ending in endings) {
       val error =
         assertThrows(IllegalStateException::class.java) {
-          githubActions("https://api.workos.com", environment(requestToken = "s3cr3t$ending")).getToken()
+          githubActions("urn:workos:client:client_123", environment(requestToken = "s3cr3t$ending")).getToken()
         }
       assertTrue(error.message.orEmpty().contains("ACTIONS_ID_TOKEN_REQUEST_TOKEN"), "unexpected message: ${error.message}")
       assertFalse(error.toString().contains("s3cr3t"), "the error quotes the request token")
@@ -107,7 +107,7 @@ class WIFGitHubActionsTest {
   fun `a failing endpoint is an error that names the status and never the request token`() {
     runner.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(404).withBody("""{"value": "not-a-token"}""")))
 
-    val error = assertThrows(IOException::class.java) { githubActions("https://api.workos.com", environment()).getToken() }
+    val error = assertThrows(IOException::class.java) { githubActions("urn:workos:client:client_123", environment()).getToken() }
 
     assertTrue(error.message.orEmpty().contains("404"))
     assertFalse(error.message.orEmpty().contains("gha-request-token"))
@@ -116,17 +116,17 @@ class WIFGitHubActionsTest {
   @Test
   fun `a response with no value and a redirect are errors and the redirect is not followed`() {
     stubToken("""{"count": 1}""")
-    assertThrows(IOException::class.java) { githubActions("https://api.workos.com", environment()).getToken() }
+    assertThrows(IOException::class.java) { githubActions("urn:workos:client:client_123", environment()).getToken() }
 
     stubToken("""{"value": ""}""")
-    assertThrows(IOException::class.java) { githubActions("https://api.workos.com", environment()).getToken() }
+    assertThrows(IOException::class.java) { githubActions("urn:workos:client:client_123", environment()).getToken() }
 
     runner.resetAll()
     runner.stubFor(
       get(urlPathEqualTo("/token")).willReturn(aResponse().withStatus(302).withHeader("Location", "${runner.baseUrl()}/elsewhere"))
     )
     runner.stubFor(get(urlPathEqualTo("/elsewhere")).willReturn(aResponse().withStatus(200).withBody("""{"value": "redirected"}""")))
-    assertThrows(IOException::class.java) { githubActions("https://api.workos.com", environment()).getToken() }
+    assertThrows(IOException::class.java) { githubActions("urn:workos:client:client_123", environment()).getToken() }
     assertEquals(0, runner.findAll(anyRequestedFor(urlPathEqualTo("/elsewhere"))).size)
   }
 

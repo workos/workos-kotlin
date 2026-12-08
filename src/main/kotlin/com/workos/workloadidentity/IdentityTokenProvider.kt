@@ -21,6 +21,9 @@ import java.nio.file.Paths
  * beyond what its platform already does, and it must not retry: the SDK
  * calls it again when an exchange attempt fails. Signal a failure by
  * throwing; the message must not contain the token.
+ *
+ * The SDK trims whitespace from both ends of the token before it sends it,
+ * so a token read from a response body or a file can keep its final newline.
  */
 fun interface IdentityTokenProvider {
   /** Return the identity token. Throw when it cannot be obtained. */
@@ -48,7 +51,8 @@ fun tokenFile(path: String): IdentityTokenProvider =
 
 /**
  * An [IdentityTokenProvider] that reads the token from the environment
- * variable [name] on every call. An unset or empty variable is an error.
+ * variable [name] on every call. Surrounding whitespace is trimmed, as for
+ * [tokenFile]. An unset or empty variable is an error.
  */
 fun tokenEnv(name: String): IdentityTokenProvider = tokenEnv(name) { System.getenv(it) }
 
@@ -59,7 +63,7 @@ internal fun tokenEnv(
   env: (String) -> String?
 ): IdentityTokenProvider =
   IdentityTokenProvider {
-    val token = env(name)
+    val token = env(name)?.trim()
     check(!token.isNullOrEmpty()) { "The environment variable $name is not set or is empty." }
     token
   }

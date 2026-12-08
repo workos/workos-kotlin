@@ -37,17 +37,18 @@ private const val UNICODE_ESCAPE_LENGTH = 4
  * An [IdentityTokenProvider] for GitHub Actions. It asks the workflow run's
  * OIDC endpoint for a token issued for [audience].
  *
- * The workflow or job needs `permissions: id-token: write`. The conventional
- * audience for WorkOS is `https://api.workos.com`.
+ * The workflow or job needs `permissions: id-token: write`. The audience for
+ * WorkOS is the audience of the client, `urn:workos:client:<client_id>`,
+ * which WorkOS sets from the client ID.
  *
  * Kotlin usage:
  * ```kotlin
- * val provider = githubActions("https://api.workos.com")
+ * val provider = githubActions("urn:workos:client:client_123")
  * ```
  *
  * Java usage:
  * ```java
- * IdentityTokenProvider provider = GitHubActions.githubActions("https://api.workos.com");
+ * IdentityTokenProvider provider = GitHubActions.githubActions("urn:workos:client:client_123");
  * ```
  *
  * The provider makes one request per call, with a 10-second timeout and no

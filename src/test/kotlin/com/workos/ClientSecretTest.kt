@@ -7,6 +7,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.anyUrl
 import com.github.tomakehurst.wiremock.client.WireMock.post
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
+import com.workos.common.exceptions.WorkOSException
 import com.workos.common.http.RetryConfig
 import com.workos.common.json.ObjectMapperFactory
 import com.workos.session.Iron
@@ -20,6 +21,7 @@ import com.workos.workloadidentity.WorkloadIdentityCredentials
 import okhttp3.OkHttpClient
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -28,9 +30,10 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Which clients may send the API key as `client_secret`. A client built with
- * a key and a public client behave as before. A client that authenticates
- * with workload identity credentials has no key, and is refused before a
- * request is sent and before an access token is fetched.
+ * a key sends it. A public client has none, and its requests leave the field
+ * out. A client that authenticates with workload identity credentials has no
+ * key, and is refused before a request is sent and before an access token is
+ * fetched.
  */
 class ClientSecretTest : TestBase() {
   private val cookiePassword = "this-is-at-least-thirty-two-chars!"
@@ -62,7 +65,8 @@ class ClientSecretTest : TestBase() {
         httpClient = null,
         nanoTime = { System.nanoTime() },
         sleeper = {},
-        exchangeDeadlineMillis = 30_000
+        exchangeDeadlineMillis = 30_000,
+        exchangeAttemptTimeoutMillis = 10_000
       )
     return WorkloadIdentity.client(
       credentials = credentials,
@@ -130,9 +134,11 @@ class ClientSecretTest : TestBase() {
   }
 
   @Test
-  fun `clientSecret returns the empty key of a client with no key and no credentials`() {
-    assertEquals("", publicClient().workos.clientSecret("getProfileAndToken"))
-    assertEquals("", WorkOS(apiKey = "").clientSecret("getProfileAndToken"))
+  fun `clientSecret returns null for a client with no key and no credentials`() {
+    assertNull(publicClient().workos.clientSecret("getProfileAndToken"))
+    assertNull(WorkOS(apiKey = "").clientSecret("getProfileAndToken"))
+    // A key of only whitespace is no key.
+    assertNull(WorkOS(apiKey = "  ").clientSecret("getProfileAndToken"))
   }
 
   @Test
@@ -222,7 +228,7 @@ class ClientSecretTest : TestBase() {
 
     // The PKCE helper sends no client secret at all.
     val fromHelper = public.authenticateWithCode("the-code", "the-verifier")
-    // The generated method fills client_secret from the client, which has an empty key.
+    // The generated method fills client_secret from the client, which has none, so the field is left out.
     val fromGenerated = public.workos.userManagement.authenticateWithCode("the-code", codeVerifier = "the-verifier")
 
     assertEquals("a.b.c", fromHelper.accessToken)
@@ -233,8 +239,32 @@ class ClientSecretTest : TestBase() {
       val body = mapper.readTree(request.bodyAsString)
       assertEquals("the-code", body.path("code").asText())
       assertEquals("the-verifier", body.path("code_verifier").asText())
-      assertEquals("", body.path("client_secret").asText(""), "a public client has no secret to send")
+      assertFalse(body.has("client_secret"), "a public client has no secret, so the field is left out: $body")
       assertFalse(request.containsHeader("Authorization"), "a public client has no bearer token to send")
     }
+  }
+
+  @Test
+  fun `the SSO token exchange of a public client leaves client_secret out`() {
+    wireMockRule.stubFor(
+      post(urlPathEqualTo("/sso/token"))
+        .willReturn(
+          aResponse()
+            .withStatus(400)
+            .withHeader("Content-Type", "application/json")
+            .withBody("""{"code": "invalid_grant", "message": "The code is not valid."}""")
+        )
+    )
+    val public = publicClient()
+
+    // The answer does not matter here. The request body does.
+    assertThrows(WorkOSException::class.java) {
+      public.workos.sso.getProfileAndToken(code = "the-code", codeVerifier = "the-verifier")
+    }
+
+    val request = wireMockRule.findAll(postRequestedFor(urlPathEqualTo("/sso/token"))).single()
+    val body = mapper.readTree(request.bodyAsString)
+    assertEquals("the-code", body.path("code").asText())
+    assertFalse(body.has("client_secret"), "a public client has no secret, so the field is left out: $body")
   }
 }

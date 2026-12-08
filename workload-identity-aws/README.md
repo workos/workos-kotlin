@@ -21,13 +21,15 @@ import com.workos.workloadidentity.WorkloadIdentityCredentials
 import com.workos.workloadidentity.aws.awsSts
 
 val credentials = WorkloadIdentityCredentials(
-  identityTokenProvider = awsSts("https://api.workos.com", region = "us-east-1"),
+  identityTokenProvider = awsSts("urn:workos:client:client_123", region = "us-east-1"),
   clientId = "client_123",
   tokenUrl = "https://auth.example.com/oauth2/token",
   environmentId = "environment_123",
 )
 val workos = WorkloadIdentity.client(credentials)
 ```
+
+The first argument is the audience the token is issued for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
 The role needs permission for `sts:GetWebIdentityToken`, and the account needs outbound web identity federation enabled. The region is optional when the AWS SDK can find one. This is the only WorkOS artifact that depends on the AWS SDK. From Java, the factory is `AwsSts.awsSts(audience, region)`.
 

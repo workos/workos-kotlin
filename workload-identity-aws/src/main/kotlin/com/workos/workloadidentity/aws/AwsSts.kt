@@ -29,17 +29,18 @@ private val TIMEOUT: Duration = Duration.ofSeconds(10)
  * default credential chain, and returns the token issued for [audience].
  *
  * The workload's role needs permission for `sts:GetWebIdentityToken`, and the
- * account needs outbound web identity federation enabled. The conventional
- * audience for WorkOS is `https://api.workos.com`.
+ * account needs outbound web identity federation enabled. The audience for
+ * WorkOS is the audience of the client, `urn:workos:client:<client_id>`,
+ * which WorkOS sets from the client ID.
  *
  * Kotlin usage:
  * ```kotlin
- * val provider = awsSts("https://api.workos.com", region = "us-east-1")
+ * val provider = awsSts("urn:workos:client:client_123", region = "us-east-1")
  * ```
  *
  * Java usage:
  * ```java
- * AwsStsProvider provider = AwsSts.awsSts("https://api.workos.com", "us-east-1");
+ * AwsStsProvider provider = AwsSts.awsSts("urn:workos:client:client_123", "us-east-1");
  * ```
  *
  * The STS client is built once, here, and always uses a regional endpoint.

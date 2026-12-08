@@ -21,13 +21,15 @@ import com.workos.workloadidentity.WorkloadIdentityCredentials
 import com.workos.workloadidentity.gcp.gcpMetadata
 
 val credentials = WorkloadIdentityCredentials(
-  identityTokenProvider = gcpMetadata("https://api.workos.com"),
+  identityTokenProvider = gcpMetadata("urn:workos:client:client_123"),
   clientId = "client_123",
   tokenUrl = "https://auth.example.com/oauth2/token",
   environmentId = "environment_123",
 )
 val workos = WorkloadIdentity.client(credentials)
 ```
+
+The argument is the audience the token is issued for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
 It works wherever the metadata server is reachable: Compute Engine, GKE, Cloud Run, Cloud Functions and App Engine. From Java, the factory is `GcpMetadata.gcpMetadata(audience)`.
 

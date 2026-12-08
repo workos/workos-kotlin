@@ -53,7 +53,7 @@ class WIFAwsStsTest {
         .endpointOverride(endpoint)
         .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("test-access-key", "test-secret-key")))
         .build()
-    return awsSts("https://api.workos.com", closeClient = client::close) { client.getWebIdentityToken(it) }
+    return awsSts("urn:workos:client:client_123", closeClient = client::close) { client.getWebIdentityToken(it) }
   }
 
   /** Run [block] against a local stand-in for STS that answers every request with the error [code] and counts them. */
@@ -119,7 +119,7 @@ class WIFAwsStsTest {
   fun `WIF-AWS-01 calls GetWebIdentityToken with the audience and RS256 and returns the token`() {
     val requests = mutableListOf<GetWebIdentityTokenRequest>()
     val provider =
-      awsSts("https://api.workos.com") { request ->
+      awsSts("urn:workos:client:client_123") { request ->
         requests += request
         GetWebIdentityTokenResponse.builder().webIdentityToken("aws-jwt").build()
       }
@@ -128,7 +128,7 @@ class WIFAwsStsTest {
 
     assertEquals("aws-jwt", token)
     val request = requests.single()
-    assertEquals(listOf("https://api.workos.com"), request.audience())
+    assertEquals(listOf("urn:workos:client:client_123"), request.audience())
     assertEquals("RS256", request.signingAlgorithm())
     // The lifetime is left for STS to choose.
     assertNull(request.durationSeconds())
@@ -226,7 +226,7 @@ class WIFAwsStsTest {
     val closes = AtomicInteger()
     val calls = AtomicInteger()
     val provider =
-      awsSts("https://api.workos.com", closeClient = { closes.incrementAndGet() }) {
+      awsSts("urn:workos:client:client_123", closeClient = { closes.incrementAndGet() }) {
         calls.incrementAndGet()
         GetWebIdentityTokenResponse.builder().webIdentityToken("aws-jwt").build()
       }
@@ -243,7 +243,7 @@ class WIFAwsStsTest {
 
   @Test
   fun `the provider built for a region can be closed`() {
-    val provider: AutoCloseable = awsSts("https://api.workos.com", region = "us-east-1")
+    val provider: AutoCloseable = awsSts("urn:workos:client:client_123", region = "us-east-1")
 
     provider.close()
 
@@ -281,7 +281,7 @@ class WIFAwsStsTest {
             .build()
         ).message("User is not authorized to perform: sts:GetWebIdentityToken")
         .build()
-    val provider = awsSts("https://api.workos.com") { throw denied }
+    val provider = awsSts("urn:workos:client:client_123") { throw denied }
 
     val error = assertThrows(IllegalStateException::class.java) { provider.getToken() }
 
@@ -294,11 +294,11 @@ class WIFAwsStsTest {
 
   @Test
   fun `WIF-AWS-02 a client-side AWS failure and an empty token are provider errors that name the call`() {
-    val unreachable = awsSts("https://api.workos.com") { throw SdkClientException.create("Unable to load credentials") }
+    val unreachable = awsSts("urn:workos:client:client_123") { throw SdkClientException.create("Unable to load credentials") }
     val clientError = assertThrows(IllegalStateException::class.java) { unreachable.getToken() }
     assertTrue(clientError.message.orEmpty().contains("sts:GetWebIdentityToken"))
 
-    val empty = awsSts("https://api.workos.com") { GetWebIdentityTokenResponse.builder().build() }
+    val empty = awsSts("urn:workos:client:client_123") { GetWebIdentityTokenResponse.builder().build() }
     val noToken = assertThrows(IllegalStateException::class.java) { empty.getToken() }
     assertTrue(noToken.message.orEmpty().contains("sts:GetWebIdentityToken"))
   }

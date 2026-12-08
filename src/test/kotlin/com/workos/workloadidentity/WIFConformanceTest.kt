@@ -120,7 +120,8 @@ class WIFConformanceTest {
     resource: String? = null,
     scope: String? = null,
     httpClient: OkHttpClient? = trustingTheMock().build(),
-    exchangeDeadlineMillis: Long = 30_000
+    exchangeDeadlineMillis: Long = 30_000,
+    exchangeAttemptTimeoutMillis: Long = 10_000
   ): WorkloadIdentityCredentials =
     WorkloadIdentityCredentials(
       identityTokenProvider = provider,
@@ -132,17 +133,19 @@ class WIFConformanceTest {
       httpClient = httpClient,
       nanoTime = { clock.get() },
       sleeper = { sleeps += it },
-      exchangeDeadlineMillis = exchangeDeadlineMillis
+      exchangeDeadlineMillis = exchangeDeadlineMillis,
+      exchangeAttemptTimeoutMillis = exchangeAttemptTimeoutMillis
     )
 
   private fun client(
     credentials: Credentials,
-    retryConfig: RetryConfig = RetryConfig.DISABLED
+    retryConfig: RetryConfig = RetryConfig.DISABLED,
+    callTimeoutMillis: Long = 10_000
   ): WorkOS =
     WorkloadIdentity.client(
       credentials = credentials,
       apiBaseUrl = apiBaseUrl(),
-      httpClient = OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build(),
+      httpClient = OkHttpClient.Builder().callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS).build(),
       retryConfig = retryConfig
     )
 
@@ -600,6 +603,45 @@ class WIFConformanceTest {
     assertTrue(sleeps.single() >= 1000, "expected a wait of at least one second, got ${sleeps.single()} ms")
   }
 
+  @Test
+  fun `WIF-14 an attempt that stalls is given up after its own limit so a retry runs inside the deadline`() {
+    // The first answer comes long after the limit of one attempt, and well inside the deadline of the exchange.
+    stubTokenEndpoint(tokenSuccess("access-1").withFixedDelay(5_000), tokenSuccess("access-2"))
+    stubApi(apiOk())
+    val providerCalls = AtomicInteger()
+    val provider = IdentityTokenProvider { "assertion-${providerCalls.incrementAndGet()}" }
+
+    getThings(client(credentials(provider = provider, exchangeAttemptTimeoutMillis = 1_000)))
+
+    // The stalled attempt counted as a transport failure: one backoff wait, then a new assertion.
+    assertEquals(2, providerCalls.get())
+    assertEquals(1, sleeps.size)
+    assertEquals(listOf("assertion-1", "assertion-2"), exchangeForms().map { it["assertion"] })
+    assertEquals(1, apiAttemptsWith("access-2"))
+    assertEquals(0, apiAttemptsWith("access-1"))
+  }
+
+  @Test
+  fun `WIF-15 a final OAuth error is not sent again by the retries of the API client`() {
+    // The API client retries with its default settings. An error from the exchange is not one of its transport
+    // failures, so it must not run the request, and with it the exchange, again.
+    stubTokenEndpoint(oauthError("invalid_grant", "the token is not valid"), tokenSuccess("access-1"))
+    stubApi(apiOk())
+    val providerCalls = AtomicInteger()
+    val provider = IdentityTokenProvider { "assertion-${providerCalls.incrementAndGet()}" }
+    val workos = client(credentials(provider = provider), retryConfig = RetryConfig.DEFAULT)
+
+    val error = assertThrows(WorkloadIdentityException::class.java) { getThings(workos) }
+
+    assertEquals("invalid_grant", error.code)
+    assertEquals("the token is not valid", error.description)
+    assertEquals(400, error.status)
+    assertEquals(1, exchangeCount())
+    assertEquals(1, providerCalls.get())
+    assertTrue(sleeps.isEmpty(), "the exchange must not wait for a retry: $sleeps")
+    assertEquals(0, apiAttempts().size)
+  }
+
   // ------------------------------------------------------------------ errors
 
   @Test
@@ -624,6 +666,31 @@ class WIFConformanceTest {
     }
     // Each of the six codes has its own hint.
     assertEquals(codes.size, hints.size)
+  }
+
+  @Test
+  fun `WIF-15 the invalid_grant hint names the audience that the server requires`() {
+    stubTokenEndpoint(oauthError("invalid_grant"))
+    stubApi(apiOk())
+
+    val error = assertThrows(WorkloadIdentityException::class.java) { getThings(client(credentials())) }
+
+    assertTrue(error.hint.contains("`urn:workos:client:<client_id>`"), "unexpected hint: ${error.hint}")
+    // The server refuses the audience that earlier versions of this text named.
+    assertFalse(error.hint.contains("api.workos.com"), "unexpected hint: ${error.hint}")
+  }
+
+  @Test
+  fun `WIF-15 an OAuth error code that the SDK does not know gets the general hint`() {
+    stubTokenEndpoint(oauthError("server_misconfigured", "ask the operator"))
+    stubApi(apiOk())
+
+    val error = assertThrows(WorkloadIdentityException::class.java) { getThings(client(credentials())) }
+
+    assertEquals("server_misconfigured", error.code)
+    assertEquals("ask the operator", error.description)
+    assertEquals("The token endpoint rejected the exchange.", error.hint)
+    assertEquals(1, exchangeCount())
   }
 
   @Test
@@ -757,6 +824,45 @@ class WIFConformanceTest {
     for (text in representations(error)) {
       assertFalse(text.contains("SECRET-ASSERTION"), "an assertion leaked into: $text")
     }
+  }
+
+  @Test
+  fun `WIF-17 the identity token is trimmed before it is sent and the trimmed token is what an error redacts`() {
+    // The token endpoint repeats the token it read, which has no whitespace around it.
+    stubTokenEndpoint(oauthError("invalid_grant", "not SECRET-ASSERTION"))
+    stubApi(apiOk())
+
+    // A provider that reads a file or a response body often returns a final newline.
+    val error =
+      assertThrows(WorkloadIdentityException::class.java) {
+        getThings(client(credentials(provider = { "  SECRET-ASSERTION\r\n" })))
+      }
+
+    assertEquals("SECRET-ASSERTION", exchangeForms().single()["assertion"])
+    assertEquals("not [redacted]", error.description)
+    for (text in representations(error)) {
+      assertFalse(text.contains("SECRET-ASSERTION"), "the assertion leaked into: $text")
+    }
+  }
+
+  @Test
+  fun `WIF-17 a token of only whitespace is an empty token and nothing is sent`() {
+    stubTokens()
+    stubApi(apiOk())
+    val providerCalls = AtomicInteger()
+    val provider =
+      IdentityTokenProvider {
+        providerCalls.incrementAndGet()
+        " \n\t"
+      }
+
+    val error = assertThrows(WorkloadIdentityException::class.java) { getThings(client(credentials(provider = provider))) }
+
+    assertEquals(WorkloadIdentityException.PROVIDER_FAILED, error.code)
+    assertEquals("The identity token provider returned an empty token.", error.description)
+    // An empty token is a provider failure, which is retried by calling the provider again.
+    assertEquals(RetryConfig.DEFAULT.maxRetries + 1, providerCalls.get())
+    assertEquals(0, exchangeCount())
   }
 
   @Test
@@ -908,6 +1014,11 @@ class WIFConformanceTest {
     val fromEnvironment = tokenEnv("MY_JWT") { variables[it] }
     getThings(client(credentials(provider = fromEnvironment)))
     assertEquals("assertion-env", exchangeForms().single()["assertion"])
+    // Whitespace around the value is trimmed, as tokenFile does, and a value of only whitespace is empty.
+    variables["MY_JWT"] = "  assertion-env\n"
+    assertEquals("assertion-env", fromEnvironment.getToken())
+    variables["MY_JWT"] = " \n"
+    assertThrows(IllegalStateException::class.java) { fromEnvironment.getToken() }
     variables.remove("MY_JWT")
     assertThrows(IllegalStateException::class.java) { fromEnvironment.getToken() }
     assertThrows(IllegalStateException::class.java) { tokenEnv("WORKOS_WIF_TEST_UNSET_VARIABLE").getToken() }
@@ -1143,9 +1254,12 @@ class WIFConformanceTest {
 
   /**
    * Constructs through the public constructor and through the Java builder, the second time with an `httpClient`.
-   * Neither has a setting that relaxes the rule.
+   * Neither has a setting that relaxes the rule. Returns the two errors.
    */
-  private fun assertTokenUrlRejected(tokenUrl: String) {
+  private fun assertTokenUrlRejected(
+    tokenUrl: String,
+    description: String = "tokenUrl must be an absolute https URL"
+  ): List<WorkloadIdentityException> {
     val providerCalls = AtomicInteger()
     val provider = IdentityTokenProvider { "assertion-${providerCalls.incrementAndGet()}" }
     val constructions: List<() -> WorkloadIdentityCredentials> =
@@ -1161,12 +1275,15 @@ class WIFConformanceTest {
             .build()
         }
       )
-    for (construct in constructions) {
-      val error = assertThrows(WorkloadIdentityException::class.java, { construct() }, "accepted <$tokenUrl>")
-      assertEquals(WorkloadIdentityException.INVALID_CONFIGURATION, error.code, "<$tokenUrl>")
-      assertEquals("tokenUrl must be an absolute https URL", error.description, "<$tokenUrl>")
-    }
+    val errors =
+      constructions.map { construct ->
+        val error = assertThrows(WorkloadIdentityException::class.java, { construct() }, "accepted <$tokenUrl>")
+        assertEquals(WorkloadIdentityException.INVALID_CONFIGURATION, error.code, "<$tokenUrl>")
+        assertEquals(description, error.description, "<$tokenUrl>")
+        error
+      }
     assertEquals(0, providerCalls.get(), "<$tokenUrl>")
+    return errors
   }
 
   @Test
@@ -1212,6 +1329,44 @@ class WIFConformanceTest {
       "wss://example.com/oauth2/token",
       "file:///oauth2/token"
     ).forEach { assertTokenUrlRejected(it) }
+  }
+
+  @Test
+  fun `a token URL that carries a user name or a password is rejected and the error does not repeat it`() {
+    stubTokens()
+
+    listOf(
+      "https://deploy-user@example.com/oauth2/token",
+      "https://deploy-user:s3cr3t-pass@example.com/oauth2/token",
+      "https://:s3cr3t-pass@example.com/oauth2/token",
+      // Percent-encoded, and with the scheme in upper case.
+      "https://deploy%2Duser:s3cr3t%2Dpass@example.com/oauth2/token",
+      "HTTPS://deploy-user:s3cr3t-pass@example.com/oauth2/token",
+      // The mock's own https port, where the token endpoint would answer.
+      "https://deploy-user:s3cr3t-pass@localhost:${api.httpsPort}$TOKEN_PATH"
+    ).forEach { tokenUrl ->
+      val errors = assertTokenUrlRejected(tokenUrl, "tokenUrl must not contain a user name or password")
+      for (text in errors.flatMap { representations(it) }) {
+        assertFalse(text.contains("deploy"), "the user name of <$tokenUrl> leaked into: $text")
+        assertFalse(text.contains("s3cr3t"), "the password of <$tokenUrl> leaked into: $text")
+      }
+    }
+
+    // Rejected when the credentials are constructed: nothing was sent.
+    assertEquals(0, api.findAll(anyRequestedFor(anyUrl())).size)
+  }
+
+  @Test
+  fun `a token URL with an empty user name and no password is accepted`() {
+    // `https://@host/` carries no credential: there is nothing to refuse and nothing to keep.
+    val credentials =
+      WorkloadIdentityCredentials(
+        identityTokenProvider = { "assertion-1" },
+        clientId = CLIENT_ID,
+        tokenUrl = "https://@example.com/oauth2/token"
+      )
+
+    assertEquals("https://@example.com/oauth2/token", credentials.tokenUrl)
   }
 
   @Test
@@ -1467,6 +1622,57 @@ class WIFConformanceTest {
   }
 
   @Test
+  fun `a caller whose own limit ends with the deadline of the exchange gets the error of the exchange and not a timeout`() {
+    stubTokens()
+    stubApi(apiOk())
+    val providerCalls = AtomicInteger()
+    // Every call hangs; only the deadline's interrupt ends it.
+    val provider =
+      IdentityTokenProvider {
+        providerCalls.incrementAndGet()
+        Thread.sleep(TimeUnit.SECONDS.toMillis(30))
+        "assertion-1"
+      }
+    // The request and the exchange get the same time, as they do by default (30 seconds each). The clock of the
+    // request starts first, so the caller's own limit can end a moment before the exchange fails. The API
+    // client retries with its default settings. The next test gives the caller a limit that always ends first.
+    val workos =
+      client(
+        credentials(provider = provider, exchangeDeadlineMillis = 1_500),
+        retryConfig = RetryConfig.DEFAULT,
+        callTimeoutMillis = 1_500
+      )
+
+    val error = assertThrows(WorkloadIdentityException::class.java) { getThings(workos) }
+
+    assertEquals(WorkloadIdentityException.EXCHANGE_FAILED, error.code)
+    assertTrue(error.description.contains("did not finish within 1500 ms"), "unexpected description: ${error.description}")
+    // The error of the exchange is final for the API client. A timeout of the caller is a transport failure,
+    // which the API client retries: each retry would start an exchange and call the provider again.
+    assertEquals(1, providerCalls.get())
+    assertEquals(0, exchangeCount())
+    assertEquals(0, apiAttempts().size)
+  }
+
+  @Test
+  fun `a per-request timeout that ends just before the deadline of the exchange also gets the error of the exchange`() {
+    stubTokens()
+    stubApi(apiOk())
+    val provider =
+      IdentityTokenProvider {
+        Thread.sleep(TimeUnit.SECONDS.toMillis(30))
+        "assertion-1"
+      }
+    val workos = client(credentials(provider = provider, exchangeDeadlineMillis = 1_500))
+
+    val error =
+      assertThrows(WorkloadIdentityException::class.java) { getThings(workos, RequestOptions(timeoutMillis = 1_200)) }
+
+    assertEquals(WorkloadIdentityException.EXCHANGE_FAILED, error.code)
+    assertTrue(error.description.contains("did not finish"), "unexpected description: ${error.description}")
+  }
+
+  @Test
   fun `a 429 or 5xx is retried even when its body is an OAuth error and the code surfaces when retries run out`() {
     stubTokenEndpoint(
       aResponse()
@@ -1482,8 +1688,12 @@ class WIFConformanceTest {
     assertEquals("temporarily_unavailable", error.code)
     assertEquals("try again later", error.description)
     assertEquals(503, error.status)
-    // A code the SDK has no specific hint for still gets one.
-    assertEquals("The token endpoint rejected the exchange.", error.hint)
+    // The server's 503 has a hint of its own, not the general one.
+    assertEquals(
+      "The token endpoint could not reach a service it depends on. The request itself was not at fault, and " +
+        "each retry sent a new identity token. Try again later.",
+      error.hint
+    )
   }
 
   @Test

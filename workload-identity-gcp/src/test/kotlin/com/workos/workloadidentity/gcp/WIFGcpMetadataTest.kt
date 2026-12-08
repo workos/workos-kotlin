@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * metadata server, and the error for a metadata server that cannot be reached.
  */
 class WIFGcpMetadataTest {
-  private fun provider(audience: String = "https://api.workos.com") = gcpMetadata(audience, metadata.baseUrl())
+  private fun provider(audience: String = "urn:workos:client:client_123") = gcpMetadata(audience, metadata.baseUrl())
 
   @Test
   fun `WIF-GCP-01 gets the metadata identity URL with the encoded audience and format=full and the metadata header`() {
@@ -50,7 +50,7 @@ class WIFGcpMetadataTest {
     assertEquals("gcp-jwt", token)
     val request = metadata.findAll(anyRequestedFor(anyUrl())).single()
     assertEquals("GET", request.method.value())
-    assertEquals("$IDENTITY_PATH?audience=https%3A%2F%2Fapi.workos.com&format=full", request.url)
+    assertEquals("$IDENTITY_PATH?audience=urn%3Aworkos%3Aclient%3Aclient_123&format=full", request.url)
     assertEquals("Google", request.getHeader("Metadata-Flavor"))
   }
 
@@ -139,7 +139,7 @@ class WIFGcpMetadataTest {
   @Test
   fun `a metadata host name that does not resolve is an error that names the host`() {
     // The top-level domain `invalid` is reserved and never resolves.
-    val provider = gcpMetadata("https://api.workos.com", "http://metadata.invalid")
+    val provider = gcpMetadata("urn:workos:client:client_123", "http://metadata.invalid")
 
     val error = assertThrows(IOException::class.java) { provider.getToken() }
 
@@ -155,7 +155,7 @@ class WIFGcpMetadataTest {
   fun `a refused connection to the metadata server is an error that says so`() {
     // Nothing listens on a port that was just closed.
     val port = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
-    val provider = gcpMetadata("https://api.workos.com", "http://127.0.0.1:$port")
+    val provider = gcpMetadata("urn:workos:client:client_123", "http://127.0.0.1:$port")
 
     val error = assertThrows(IOException::class.java) { provider.getToken() }
 
@@ -171,7 +171,7 @@ class WIFGcpMetadataTest {
   fun `a metadata server that does not answer in time is an error that gives the timeout`() {
     // The operating system completes the connection, and nothing ever accepts it or answers.
     ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { silent ->
-      val provider = gcpMetadata("https://api.workos.com", "http://127.0.0.1:${silent.localPort}", Duration.ofMillis(250))
+      val provider = gcpMetadata("urn:workos:client:client_123", "http://127.0.0.1:${silent.localPort}", Duration.ofMillis(250))
 
       val error = assertThrows(IOException::class.java) { provider.getToken() }
 

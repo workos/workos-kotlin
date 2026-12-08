@@ -46,6 +46,19 @@ private const val REFRESH_FRACTION = 0.2
 /** Deadline for one whole exchange: every attempt, provider call and backoff wait. */
 private const val EXCHANGE_DEADLINE_MILLIS = 30_000L
 
+/**
+ * Limit for one request to the token endpoint, so that an attempt that stalls
+ * leaves time for a retry inside the deadline. The provider artifacts use the
+ * same limit for their own requests.
+ */
+private const val EXCHANGE_ATTEMPT_TIMEOUT_MILLIS = 10_000L
+
+/**
+ * How near a caller's own limit must be to the deadline of the exchange for
+ * the caller to wait for the deadline instead. See [waitMillis].
+ */
+private const val DEADLINE_TIE_MILLIS = 1_000L
+
 /** What replaces the identity token in an error text that the token endpoint sent back. */
 private const val REDACTED = "[redacted]"
 
@@ -76,7 +89,7 @@ private val ABSOLUTE_HTTPS_URL = Regex("^https://[^/\\\\?#]", RegexOption.IGNORE
  * `tokenUrl` must be an absolute `https` URL. The exchange sends the
  * workload's identity token and receives the access token, so an `http` URL
  * is refused, also for `localhost` and loopback addresses, and no setting
- * allows one.
+ * allows one. A URL that carries a user name or a password is refused too.
  *
  * `environmentId` is optional and is set only in code: no environment
  * variable is read for it. The server binds the application to exactly one
@@ -97,7 +110,7 @@ private val ABSOLUTE_HTTPS_URL = Regex("^https://[^/\\\\?#]", RegexOption.IGNORE
  *
  * @throws WorkloadIdentityException with code `invalid_configuration` when a
  *   required setting is missing, or when `tokenUrl` is not an absolute `https`
- *   URL.
+ *   URL or carries a user name or a password.
  */
 class WorkloadIdentityCredentials internal constructor(
   private val identityTokenProvider: IdentityTokenProvider,
@@ -109,7 +122,8 @@ class WorkloadIdentityCredentials internal constructor(
   httpClient: OkHttpClient?,
   private val nanoTime: () -> Long,
   private val sleeper: (Long) -> Unit,
-  private val exchangeDeadlineMillis: Long
+  private val exchangeDeadlineMillis: Long,
+  exchangeAttemptTimeoutMillis: Long
 ) : Credentials {
   /**
    * Create credentials.
@@ -120,7 +134,8 @@ class WorkloadIdentityCredentials internal constructor(
    * @param tokenUrl the token exchange endpoint. Required: there is no built-in default, and no environment
    *   variable is read for it. It must be an absolute `https` URL, such as
    *   `https://auth.example.com/oauth2/token`: the exchange sends the workload's identity token and receives the
-   *   access token. An `http` URL is refused, also for `localhost` and loopback addresses.
+   *   access token. An `http` URL is refused, also for `localhost` and loopback addresses. A URL that carries a
+   *   user name or a password is refused too.
    * @param environmentId the WorkOS environment ID. Optional, and set only here: no environment variable is read
    *   for it. When set, it is sent as the `x-url-environment-id` header on every API request. The server takes the
    *   environment from the application, which is bound to exactly one, so the header selects nothing: setting it
@@ -132,9 +147,10 @@ class WorkloadIdentityCredentials internal constructor(
    * @param httpClient an OkHttp client whose connection settings the token exchange uses: proxy and proxy
    *   authenticator, TLS, DNS, connection pool, and connect, read and write timeouts. Pass it when the token
    *   endpoint is only reachable with those settings; [WorkloadIdentity.client] does not pass its own client
-   *   on. Its interceptors, event listener, authenticator, cookie jar, cache and call timeout are not used,
-   *   redirects are never followed, and the client passed in is not changed. An identity token provider
-   *   that makes HTTP calls of its own does not use it.
+   *   on. Its interceptors, event listener, authenticator, cookie jar, cache and call timeout are not used:
+   *   each request to the token endpoint has its own 10-second limit. Redirects are never followed, and the
+   *   client passed in is not changed. An identity token provider that makes HTTP calls of its own does not
+   *   use it.
    */
   @JvmOverloads
   constructor(
@@ -155,14 +171,15 @@ class WorkloadIdentityCredentials internal constructor(
     httpClient = httpClient,
     nanoTime = { System.nanoTime() },
     sleeper = { Thread.sleep(it) },
-    exchangeDeadlineMillis = EXCHANGE_DEADLINE_MILLIS
+    exchangeDeadlineMillis = EXCHANGE_DEADLINE_MILLIS,
+    exchangeAttemptTimeoutMillis = EXCHANGE_ATTEMPT_TIMEOUT_MILLIS
   )
 
   /** The M2M application's client ID. */
   @JvmField
   val clientId: String = required(clientId, "clientId")
 
-  /** The token exchange endpoint, an absolute `https` URL. */
+  /** The token exchange endpoint, an absolute `https` URL with no user name and no password. */
   @JvmField
   val tokenUrl: String = required(tokenUrl, "tokenUrl")
 
@@ -193,8 +210,9 @@ class WorkloadIdentityCredentials internal constructor(
   // credentials), cookies and the cache. No redirects. OkHttp's silent retry
   // of a failed connection is off, because every retry must go through the
   // exchange loop, which calls the provider again. The call timeout bounds a
-  // single attempt and replaces the caller's; the whole exchange is bounded
-  // in startExchange.
+  // single attempt and replaces the caller's. It is shorter than the
+  // deadline, so an attempt that stalls fails while there is still time for
+  // a retry; the whole exchange is bounded in startExchange.
   private val exchangeClient: OkHttpClient =
     (httpClient?.newBuilder() ?: OkHttpClient.Builder())
       .apply {
@@ -207,7 +225,7 @@ class WorkloadIdentityCredentials internal constructor(
       .followRedirects(false)
       .followSslRedirects(false)
       .retryOnConnectionFailure(false)
-      .callTimeout(exchangeDeadlineMillis, TimeUnit.MILLISECONDS)
+      .callTimeout(minOf(exchangeAttemptTimeoutMillis, exchangeDeadlineMillis), TimeUnit.MILLISECONDS)
       .build()
 
   // The exchange belongs to this instance, not to one request, so it uses
@@ -223,7 +241,7 @@ class WorkloadIdentityCredentials internal constructor(
   private var lifetimeNanos = 0L
   private var expiresAtNanos = 0L
   private var generation = 0L
-  private var inflight: CompletableFuture<CachedToken>? = null
+  private var inflight: InFlightExchange? = null
 
   override fun resolve(timeoutMillis: Long?): CredentialSnapshot {
     val current = currentToken(timeoutMillis)
@@ -250,28 +268,32 @@ class WorkloadIdentityCredentials internal constructor(
   }
 
   private fun currentToken(timeoutMillis: Long?): CachedToken {
-    val call: CompletableFuture<CachedToken>
+    val exchange: InFlightExchange
     synchronized(lock) {
       val cached = token
       if (cached != null && expiresAtNanos - nanoTime() >= refreshThresholdNanos(lifetimeNanos)) {
         return CachedToken(cached, generation)
       }
-      call = inflight ?: startExchange()
+      exchange = inflight ?: startExchange()
     }
-    return await(call, timeoutMillis)
+    return await(exchange, timeoutMillis)
   }
 
   /**
    * Wait for the shared exchange on the caller's own terms. A caller that
-   * times out or is interrupted stops waiting and leaves [call] untouched,
-   * so the exchange keeps running for everyone else.
+   * times out or is interrupted stops waiting and leaves [exchange]
+   * untouched, so the exchange keeps running for everyone else.
    */
   private fun await(
-    call: CompletableFuture<CachedToken>,
+    exchange: InFlightExchange,
     timeoutMillis: Long?
   ): CachedToken =
     try {
-      if (timeoutMillis == null) call.get() else call.get(timeoutMillis, TimeUnit.MILLISECONDS)
+      if (timeoutMillis == null) {
+        exchange.call.get()
+      } else {
+        exchange.call.get(waitMillis(exchange, timeoutMillis), TimeUnit.MILLISECONDS)
+      }
     } catch (e: ExecutionException) {
       throw e.cause ?: e
     }
@@ -282,16 +304,20 @@ class WorkloadIdentityCredentials internal constructor(
    * The exchange runs on its own daemon thread under its own deadline. It is
    * not tied to the caller that happened to start it.
    */
-  private fun startExchange(): CompletableFuture<CachedToken> {
-    val call = CompletableFuture<CachedToken>()
-    inflight = call
+  private fun startExchange(): InFlightExchange {
+    val started =
+      InFlightExchange(
+        call = CompletableFuture(),
+        deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(exchangeDeadlineMillis)
+      )
+    inflight = started
 
     val work = CompletableFuture<TokenResponse>()
     val worker =
       Thread(
         {
           try {
-            work.complete(exchange())
+            work.complete(exchange(started.deadlineNanos))
           } catch (e: Throwable) {
             work.completeExceptionally(e)
           }
@@ -304,7 +330,7 @@ class WorkloadIdentityCredentials internal constructor(
       .orTimeout(exchangeDeadlineMillis, TimeUnit.MILLISECONDS)
       .whenComplete { response, error ->
         if (error is TimeoutException) worker.interrupt()
-        settle(call, response, error)
+        settle(started, response, error)
       }
 
     try {
@@ -312,7 +338,7 @@ class WorkloadIdentityCredentials internal constructor(
     } catch (e: Throwable) {
       work.completeExceptionally(e)
     }
-    return call
+    return started
   }
 
   /**
@@ -322,15 +348,15 @@ class WorkloadIdentityCredentials internal constructor(
    * once starts a new exchange instead of joining the finished one.
    */
   private fun settle(
-    call: CompletableFuture<CachedToken>,
+    exchange: InFlightExchange,
     response: TokenResponse?,
     error: Throwable?
   ) {
     if (response == null) {
       synchronized(lock) {
-        if (inflight === call) inflight = null
+        if (inflight === exchange) inflight = null
       }
-      call.completeExceptionally(asWorkloadIdentityException(error))
+      exchange.call.completeExceptionally(asWorkloadIdentityException(error))
       return
     }
     val stored: CachedToken
@@ -340,9 +366,9 @@ class WorkloadIdentityCredentials internal constructor(
       expiresAtNanos = nanoTime() + response.lifetimeNanos
       generation += 1
       stored = CachedToken(response.accessToken, generation)
-      if (inflight === call) inflight = null
+      if (inflight === exchange) inflight = null
     }
-    call.complete(stored)
+    exchange.call.complete(stored)
   }
 
   private fun asWorkloadIdentityException(error: Throwable?): WorkloadIdentityException =
@@ -363,11 +389,11 @@ class WorkloadIdentityCredentials internal constructor(
 
   /**
    * Run the exchange, retrying transport failures, 429 and 5xx responses and
-   * provider failures with the SDK's own backoff. Every attempt calls the
-   * provider again and rebuilds the form.
+   * provider failures with the SDK's own backoff. An attempt that gets no
+   * response within its own limit is a transport failure. Every attempt calls
+   * the provider again and rebuilds the form.
    */
-  private fun exchange(): TokenResponse {
-    val deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(exchangeDeadlineMillis)
+  private fun exchange(deadlineNanos: Long): TokenResponse {
     var attempt = 0
     while (true) {
       val retry =
@@ -385,7 +411,7 @@ class WorkloadIdentityCredentials internal constructor(
 
   /** One attempt. Returns what to do next; throws for failures that are final. */
   private fun attemptExchange(): AttemptResult {
-    val assertion: String? =
+    val provided: String? =
       try {
         identityTokenProvider.getToken()
       } catch (e: InterruptedException) {
@@ -393,7 +419,11 @@ class WorkloadIdentityCredentials internal constructor(
       } catch (e: Exception) {
         return AttemptResult.Retry(AttemptOutcome.TransportFailure(e), providerFailed(e))
       }
-    if (assertion.isNullOrBlank()) {
+    // Trimmed once, here. The form carries the trimmed token, and the
+    // redaction below looks for the string the form carried. A provider that
+    // reads a file or a response body often returns a final newline.
+    val assertion = provided?.trim()
+    if (assertion.isNullOrEmpty()) {
       val empty = IllegalStateException("The identity token provider returned an empty token.")
       return AttemptResult.Retry(AttemptOutcome.TransportFailure(empty), providerFailed(empty))
     }
@@ -564,6 +594,7 @@ class WorkloadIdentityCredentials internal constructor(
     /**
      * Set the token exchange endpoint (required). There is no default, and no environment variable is read for it.
      * It must be an absolute `https` URL; an `http` URL is refused, also for `localhost` and loopback addresses.
+     * A URL that carries a user name or a password is refused too.
      */
     fun tokenUrl(tokenUrl: String): Builder = apply { this.tokenUrl = tokenUrl }
 
@@ -583,14 +614,16 @@ class WorkloadIdentityCredentials internal constructor(
     /**
      * Set the OkHttp client whose connection settings the token exchange uses: proxy and proxy authenticator,
      * TLS, DNS, connection pool, and connect, read and write timeouts. Its interceptors, event listener,
-     * authenticator, cookie jar, cache and call timeout are not used.
+     * authenticator, cookie jar, cache and call timeout are not used: each request to the token endpoint has its
+     * own 10-second limit.
      */
     fun httpClient(httpClient: OkHttpClient): Builder = apply { this.httpClient = httpClient }
 
     /**
      * Build the credentials. Throws [WorkloadIdentityException] with code
      * `invalid_configuration` when a required setting is missing, or when the
-     * token URL is not an absolute `https` URL.
+     * token URL is not an absolute `https` URL or carries a user name or a
+     * password.
      */
     fun build(): WorkloadIdentityCredentials {
       val provider =
@@ -616,6 +649,40 @@ private class CachedToken(
   val token: String,
   val generation: Long
 )
+
+/** The exchange in flight: what its waiters wait on, and when its deadline passes on the JVM's own clock. */
+private class InFlightExchange(
+  val call: CompletableFuture<CachedToken>,
+  val deadlineNanos: Long
+)
+
+/**
+ * How long a caller that has [timeoutMillis] left waits for [exchange].
+ *
+ * That is the caller's own limit, with one exception: a limit that ends at
+ * about the same time as the deadline of the exchange. A request and the
+ * exchange that it starts both get 30 seconds by default, and the clock of
+ * the request starts first. Without the exception, the caller can stop a
+ * moment before the exchange fails. It then reports a plain timeout, which
+ * says nothing about the exchange and which the API client retries as a
+ * transport failure. With the exception, the caller waits until the exchange
+ * settles and gets the error of the exchange itself.
+ *
+ * The exception applies to a limit that ends less than
+ * [DEADLINE_TIE_MILLIS] before the deadline, or after it. The exchange
+ * settles at its deadline, so such a caller waits longer than its own limit
+ * by [DEADLINE_TIE_MILLIS] at most. If the exchange has not settled by then,
+ * the caller waits for the same time again and then stops with its own
+ * timeout. A limit that ends earlier is not changed.
+ */
+private fun waitMillis(
+  exchange: InFlightExchange,
+  timeoutMillis: Long
+): Long {
+  val untilDeadlineMillis = TimeUnit.NANOSECONDS.toMillis(exchange.deadlineNanos - System.nanoTime())
+  val tied = timeoutMillis >= untilDeadlineMillis - DEADLINE_TIE_MILLIS
+  return if (tied) maxOf(timeoutMillis, untilDeadlineMillis + DEADLINE_TIE_MILLIS) else timeoutMillis
+}
 
 /** A successful token response, reduced to what the cache keeps. */
 private class TokenResponse(
@@ -671,16 +738,30 @@ private fun required(
  * OkHttp reads a URL the way a browser does and finds a host in
  * `https:/host`, `https:host` and `https:///host`. None of those is an
  * absolute URL, so the text itself must start with `https://` and a host.
+ *
+ * A URL that carries a user name or a password is refused. OkHttp does not
+ * send them, so they do nothing, and the `tokenUrl` property would keep the
+ * password where a log line or a debugger shows it. The error does not
+ * repeat the URL.
  */
-private fun httpsUrl(tokenUrl: String): HttpUrl =
-  tokenUrl
-    .takeIf { ABSOLUTE_HTTPS_URL.containsMatchIn(it) }
-    ?.toHttpUrlOrNull()
-    ?.takeIf { it.isHttps }
-    ?: throw WorkloadIdentityException(
+private fun httpsUrl(tokenUrl: String): HttpUrl {
+  val url =
+    tokenUrl
+      .takeIf { ABSOLUTE_HTTPS_URL.containsMatchIn(it) }
+      ?.toHttpUrlOrNull()
+      ?.takeIf { it.isHttps }
+      ?: throw WorkloadIdentityException(
+        WorkloadIdentityException.INVALID_CONFIGURATION,
+        "tokenUrl must be an absolute https URL"
+      )
+  if (url.encodedUsername.isNotEmpty() || url.encodedPassword.isNotEmpty()) {
+    throw WorkloadIdentityException(
       WorkloadIdentityException.INVALID_CONFIGURATION,
-      "tokenUrl must be an absolute https URL"
+      "tokenUrl must not contain a user name or password"
     )
+  }
+  return url
+}
 
 private fun sdkVersion(): String {
   val resource = WorkOS::class.java.getResourceAsStream("/version.properties") ?: return "dev"

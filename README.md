@@ -134,7 +134,7 @@ import com.workos.workloadidentity.WorkloadIdentityCredentials
 import com.workos.workloadidentity.githubactions.githubActions
 
 val credentials = WorkloadIdentityCredentials(
-  identityTokenProvider = githubActions("https://api.workos.com"),
+  identityTokenProvider = githubActions("urn:workos:client:client_123"),
   clientId = "client_123",
   tokenUrl = "https://auth.example.com/oauth2/token",
   environmentId = "environment_123",
@@ -160,7 +160,8 @@ A missing required setting is an error when the credentials are constructed.
 `tokenUrl` must be an absolute `https` URL. The exchange sends the workload's
 identity token to it and gets the access token back, so an `http` URL is an
 error when the credentials are constructed, also for `localhost` and loopback
-addresses. No setting allows one.
+addresses. No setting allows one. A URL that carries a user name or a
+password is an error too.
 
 `environmentId` is optional and is set only in code: no environment variable
 is read for it. The server binds the application to exactly one environment
@@ -178,7 +179,7 @@ client. If your network needs a proxy or a custom trust store, pass the same
 val httpClient = OkHttpClient.Builder().proxy(proxy).build()
 
 val credentials = WorkloadIdentityCredentials(
-  identityTokenProvider = githubActions("https://api.workos.com"),
+  identityTokenProvider = githubActions("urn:workos:client:client_123"),
   // clientId, tokenUrl and environmentId as above
   httpClient = httpClient,
 )
@@ -189,26 +190,28 @@ The exchange uses the client's connection settings: proxy and proxy
 authenticator, TLS, DNS, connection pool, and connect, read and write
 timeouts. It does not run the client's interceptors, event listener or
 authenticator, does not use its cookie jar, cache or call timeout (each
-attempt has its own 30-second limit), and never follows a redirect. The
+attempt has its own 10-second limit, and the whole exchange has 30 seconds),
+and never follows a redirect. The
 platform providers make their own HTTP calls and do not use this client.
 
 ### Providers
 
-Each factory takes the audience the identity token is issued for. The
-conventional audience is `https://api.workos.com`.
+Each factory takes the audience the identity token is issued for. That is the
+audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets
+from the client ID. The server refuses a token that has any other audience.
 
 ```kotlin
 // GitHub Actions. The workflow or job needs `permissions: id-token: write`.
 import com.workos.workloadidentity.githubactions.githubActions
 
-val provider = githubActions("https://api.workos.com")
+val provider = githubActions("urn:workos:client:client_123")
 ```
 
 ```kotlin
 // Google Cloud: Compute Engine, GKE, Cloud Run, Cloud Functions, App Engine.
 import com.workos.workloadidentity.gcp.gcpMetadata
 
-val provider = gcpMetadata("https://api.workos.com")
+val provider = gcpMetadata("urn:workos:client:client_123")
 ```
 
 ```kotlin
@@ -216,7 +219,7 @@ val provider = gcpMetadata("https://api.workos.com")
 // the AWS SDK can find one (`AWS_REGION`, the shared config file).
 import com.workos.workloadidentity.aws.awsSts
 
-val provider = awsSts("https://api.workos.com", region = "us-east-1")
+val provider = awsSts("urn:workos:client:client_123", region = "us-east-1")
 ```
 
 You can also read the identity token from a file or an environment variable,
@@ -253,7 +256,7 @@ import com.workos.workloadidentity.WorkloadIdentityCredentials;
 import com.workos.workloadidentity.githubactions.GitHubActions;
 
 WorkloadIdentityCredentials credentials = WorkloadIdentityCredentials.builder()
-    .identityTokenProvider(GitHubActions.githubActions("https://api.workos.com"))
+    .identityTokenProvider(GitHubActions.githubActions("urn:workos:client:client_123"))
     .clientId("client_123")
     .tokenUrl("https://auth.example.com/oauth2/token")
     .environmentId("environment_123")

@@ -13,15 +13,17 @@ import com.workos.workloadidentity.CredentialsInterceptor
  * client that can never make the request is refused in one place.
  *
  * A client built with an API key gets the key. A client with no API key and
- * no credentials, such as a [PublicClient], gets the empty key it was built
- * with, as before. A client built by
- * [com.workos.workloadidentity.WorkloadIdentity.client] has no API key and
- * can never make such a request, so the call fails here, before a request is
- * sent and before an access token is fetched.
+ * no credentials, such as a [PublicClient], gets `null`: it has no secret,
+ * and a request body leaves out a `null` value, so the request has no
+ * `client_secret` field. An empty string would be sent as the secret. A
+ * client built by [com.workos.workloadidentity.WorkloadIdentity.client] has
+ * no API key and can never make such a request, so the call fails here,
+ * before a request is sent and before an access token is fetched.
  *
  * Hidden from Java.
  *
  * @param method the name of the calling method, for the error message.
+ * @return the API key, or `null` when the client has none to send.
  * @throws IllegalStateException when the client authenticates with workload
  *   identity credentials and has no API key.
  */
@@ -33,5 +35,5 @@ internal fun WorkOS.clientSecret(method: String): String? {
       "A client that authenticates with workload identity has no API key, " +
       "so use a client built with one for this call."
   }
-  return apiKey
+  return null
 }
