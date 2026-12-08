@@ -36,5 +36,9 @@ data class AgentTokenValidation(
 
   /** Always `true`: an invalid token is reported as an error with a stable code, never as a `200`. */
   @JsonProperty("valid")
-  val valid: Boolean = true
+  val valid: Boolean = true,
+
+  /** The application grant backing the token, or `null` when the token is backed by an agent instance session. */
+  @JsonProperty("application_grant_id")
+  val applicationGrantId: String? = null
 )

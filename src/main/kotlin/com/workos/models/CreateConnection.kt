@@ -28,7 +28,7 @@ data class CreateConnection(
 
   /** Protocol configuration for SAML connections. Mutually exclusive with `oidc_options`. */
   @JsonProperty("saml_options")
-  val samlOptions: CreateConnectionSAMLOptions? = null,
+  val samlOptions: CreateConnectionSamlOptions? = null,
 
   /** Protocol configuration for OIDC connections. Mutually exclusive with `saml_options`. */
   @JsonProperty("oidc_options")

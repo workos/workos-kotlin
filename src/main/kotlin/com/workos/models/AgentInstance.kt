@@ -24,7 +24,7 @@ data class AgentInstance(
   @JsonProperty("organization_membership_id")
   val organizationMembershipId: String?,
 
-  /** Whether the instance acts on behalf of a specific user (`delegated`) or as itself (`autonomous`). */
+  /** Whether the instance acts on behalf of a specific user (`delegated`), as itself (`autonomous`), or for no user through an unclaimed agent registration (`anonymous`). */
   @JsonProperty("type")
   val type: AgentInstanceType,
 

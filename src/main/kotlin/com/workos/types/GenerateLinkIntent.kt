@@ -12,7 +12,7 @@ enum class GenerateLinkIntent(
 ) {
   @JsonEnumDefaultValue
   Unknown("unknown"),
-  SSO("sso"),
+  Sso("sso"),
   Dsync("dsync"),
   AuditLogs("audit_logs"),
   LogStreams("log_streams"),

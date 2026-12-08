@@ -11,7 +11,7 @@ data class AgentBlueprintsCreateRequestPermission(
   @JsonProperty("slug")
   val slug: String,
 
-  /** Instance types whose sessions receive the permission: `delegated`, `autonomous`, or both. Agent-delegated chaining and refreshes use the type of the presenting instance. */
+  /** Instance types whose sessions receive the permission: any of `delegated`, `autonomous`, and `anonymous`. Agent-delegated chaining and refreshes use the type of the presenting instance. */
   @JsonProperty("instance_types")
   val instanceTypes: List<AgentBlueprintsCreateRequestPermissionInstanceTypes>
 )

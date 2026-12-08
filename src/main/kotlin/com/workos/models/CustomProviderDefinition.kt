@@ -47,7 +47,7 @@ data class CustomProviderDefinition(
   @JsonProperty("token_body_content_type")
   val tokenBodyContentType: String? = null,
 
-  /** How client credentials are sent when exchanging authorization codes and refreshing tokens. */
+  /** How client credentials are sent when exchanging authorization codes and refreshing tokens. Use `none` for public OAuth clients with PKCE and no client secret. */
   @JsonProperty("authenticate_via")
   val authenticateVia: CustomProviderDefinitionAuthenticateVia? = null
 )

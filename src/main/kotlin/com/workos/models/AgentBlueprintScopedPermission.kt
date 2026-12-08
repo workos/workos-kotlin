@@ -11,7 +11,7 @@ data class AgentBlueprintScopedPermission(
   @JsonProperty("slug")
   val slug: String,
 
-  /** Instance types whose sessions receive the permission: `delegated`, `autonomous`, or both. */
+  /** Instance types whose sessions receive the permission: any of `delegated`, `autonomous`, and `anonymous`. */
   @JsonProperty("instance_types")
   val instanceTypes: List<AgentBlueprintScopedPermissionInstanceTypes>
 )

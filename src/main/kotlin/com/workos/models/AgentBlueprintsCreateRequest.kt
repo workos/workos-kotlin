@@ -3,6 +3,8 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.workos.types.AgentBlueprintsCreateRequestAllowedAuthMethods
+import com.workos.types.AgentBlueprintsCreateRequestPermissionsEnforcement
 
 /** Configuration for the new agent blueprint. */
 data class AgentBlueprintsCreateRequest(
@@ -13,6 +15,14 @@ data class AgentBlueprintsCreateRequest(
   /** Human-readable description of the agent blueprint. */
   @JsonProperty("description")
   val description: String? = null,
+
+  /** How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. Defaults to `rbac`. `static` is only available to teams in the protected resources beta. */
+  @JsonProperty("permissions_enforcement")
+  val permissionsEnforcement: AgentBlueprintsCreateRequestPermissionsEnforcement? = null,
+
+  /** Authorization methods that may mint grants or sessions for this blueprint, within what the environment allows: `api_key`, `mcp`, `ema`, and `agent_registration`. Defaults to `api_key`, `mcp` and `ema`. An empty list allows none. */
+  @JsonProperty("allowed_auth_methods")
+  val allowedAuthMethods: List<AgentBlueprintsCreateRequestAllowedAuthMethods>? = null,
 
   /** Permissions forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment and may appear once. */
   @JsonProperty("permissions")

@@ -22,10 +22,10 @@ import com.workos.organizationmembership.OrganizationMembershipService
 import com.workos.organizations.Organizations
 import com.workos.organizationsissuertrusts.OrganizationsIssuerTrusts
 import com.workos.pipes.Pipes
-import com.workos.pipesprovider.PipesProvider
 import com.workos.platformteams.PlatformTeams
+import com.workos.protectedresources.ProtectedResources
 import com.workos.radar.Radar
-import com.workos.sso.SSO
+import com.workos.sso.Sso
 import com.workos.usermanagement.UserManagement
 import com.workos.vault.Vault
 import com.workos.webhooks.Webhooks
@@ -224,8 +224,8 @@ open class WorkOS
     /** Lazily-constructed [Radar] accessor for this [WorkOS] client. */
     val radar: Radar by lazy { Radar(this) }
 
-    /** Lazily-constructed [SSO] accessor for this [WorkOS] client. */
-    val sso: SSO by lazy { SSO(this) }
+    /** Lazily-constructed [Sso] accessor for this [WorkOS] client. */
+    val sso: Sso by lazy { Sso(this) }
 
     /** Lazily-constructed [UserManagement] accessor for this [WorkOS] client. */
     val userManagement: UserManagement by lazy { UserManagement(this) }
@@ -266,15 +266,6 @@ open class WorkOS
           ClientApi(this)
         }
 
-    /** Lazily-constructed [PipesProvider] accessor for this [WorkOS] client. */
-    val pipesProvider: PipesProvider
-      get() =
-        service(
-          PipesProvider::class
-        ) {
-          PipesProvider(this)
-        }
-
     /** Lazily-constructed [Agents] accessor for this [WorkOS] client. */
     val agents: Agents
       get() =
@@ -300,5 +291,14 @@ open class WorkOS
           OrganizationsIssuerTrusts::class
         ) {
           OrganizationsIssuerTrusts(this)
+        }
+
+    /** Lazily-constructed [ProtectedResources] accessor for this [WorkOS] client. */
+    val protectedResources: ProtectedResources
+      get() =
+        service(
+          ProtectedResources::class
+        ) {
+          ProtectedResources(this)
         }
   }

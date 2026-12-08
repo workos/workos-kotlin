@@ -15,11 +15,27 @@ data class ClaimViewResponse(
   @JsonProperty("status")
   val status: ClaimViewResponseStatus,
 
-  /** The user code the agent needs to complete the claim. */
+  /** The user code the agent needs to complete the claim. Null while the user must first consent at claim/approve. */
   @JsonProperty("user_code")
-  val userCode: String,
+  val userCode: String?,
 
   /** Organizations the user belongs to, offered as placement choices. */
   @JsonProperty("organizations")
-  val organizations: List<ClaimViewResponseOrganization>
+  val organizations: List<ClaimViewResponseOrganization>,
+
+  /** The agent client asking for access. Present when consent is required. */
+  @JsonProperty("agent_client")
+  val agentClient: ClaimViewResponseAgentClient? = null,
+
+  /** The resource the agent asks to access. Present when consent is required. */
+  @JsonProperty("resource")
+  val resource: ClaimViewResponseResource? = null,
+
+  /** The selected (or only) organization. Null while the user must choose one. Present when consent is required. */
+  @JsonProperty("organization")
+  val organization: ClaimViewResponseOrganization? = null,
+
+  /** Agent profiles the user may grant in the organization. Empty when none is eligible. Present when consent is required. */
+  @JsonProperty("agent_profiles")
+  val agentProfiles: List<ClaimViewResponseAgentProfile>? = null
 )

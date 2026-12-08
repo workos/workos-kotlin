@@ -13,5 +13,6 @@ enum class AgentInstanceType(
   @JsonEnumDefaultValue
   Unknown("unknown"),
   Delegated("delegated"),
-  Autonomous("autonomous")
+  Autonomous("autonomous"),
+  Anonymous("anonymous")
 }

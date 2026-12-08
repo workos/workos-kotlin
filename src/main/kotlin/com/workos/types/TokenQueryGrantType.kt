@@ -2,5 +2,5 @@
 
 package com.workos.types
 
-/** Alias for [SSOGrantType]. */
-typealias TokenQueryGrantType = SSOGrantType
+/** Alias for [SsoGrantType]. */
+typealias TokenQueryGrantType = SsoGrantType

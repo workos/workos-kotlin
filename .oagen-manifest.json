@@ -60,6 +60,10 @@
     "src/main/kotlin/com/workos/models/AgentBlueprintsUpdateRequestPermission.kt",
     "src/main/kotlin/com/workos/models/AgentBlueprintsUpdateRequestSessionSetting.kt",
     "src/main/kotlin/com/workos/models/AgentCredentialValidation.kt",
+    "src/main/kotlin/com/workos/models/AgentIdentityDeleted.kt",
+    "src/main/kotlin/com/workos/models/AgentIdentityDeletedData.kt",
+    "src/main/kotlin/com/workos/models/AgentIdentityMerged.kt",
+    "src/main/kotlin/com/workos/models/AgentIdentityMergedData.kt",
     "src/main/kotlin/com/workos/models/AgentInstance.kt",
     "src/main/kotlin/com/workos/models/AgentInstanceCreated.kt",
     "src/main/kotlin/com/workos/models/AgentInstanceCreatedData.kt",
@@ -113,8 +117,19 @@
     "src/main/kotlin/com/workos/models/ApiKeyUpdatedDataOwner.kt",
     "src/main/kotlin/com/workos/models/ApiKeyUpdatedDataPreviousAttribute.kt",
     "src/main/kotlin/com/workos/models/ApiKeyValidationResponse.kt",
+    "src/main/kotlin/com/workos/models/ApplicationClientAccessDenied.kt",
+    "src/main/kotlin/com/workos/models/ApplicationClientAccessDeniedData.kt",
     "src/main/kotlin/com/workos/models/ApplicationConsentRequiredErrorBody.kt",
     "src/main/kotlin/com/workos/models/ApplicationCredentialsListItem.kt",
+    "src/main/kotlin/com/workos/models/ApplicationGrantCreated.kt",
+    "src/main/kotlin/com/workos/models/ApplicationGrantCreatedData.kt",
+    "src/main/kotlin/com/workos/models/ApplicationGrantCreatedDataApplicationActor.kt",
+    "src/main/kotlin/com/workos/models/ApplicationGrantCreatedDataApplicationAuthorization.kt",
+    "src/main/kotlin/com/workos/models/ApplicationGrantCreatedDataAuthkitOAuthResource.kt",
+    "src/main/kotlin/com/workos/models/ApplicationGrantDownscoped.kt",
+    "src/main/kotlin/com/workos/models/ApplicationGrantDownscopedData.kt",
+    "src/main/kotlin/com/workos/models/ApplicationGrantRevoked.kt",
+    "src/main/kotlin/com/workos/models/ApplicationGrantRevokedData.kt",
     "src/main/kotlin/com/workos/models/ApplicationTokenExchangeFailed.kt",
     "src/main/kotlin/com/workos/models/ApplicationTokenExchangeFailedData.kt",
     "src/main/kotlin/com/workos/models/ApplicationTokenExchangeFailedDataError.kt",
@@ -159,11 +174,6 @@
     "src/main/kotlin/com/workos/models/AuthenticationFactorSms.kt",
     "src/main/kotlin/com/workos/models/AuthenticationFactorTotp.kt",
     "src/main/kotlin/com/workos/models/AuthenticationFactorsCreateRequest.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationMFAFailed.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationMFAFailedData.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationMFAFailedDataError.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationMFASucceeded.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationMFASucceededData.kt",
     "src/main/kotlin/com/workos/models/AuthenticationMagicAuthFailed.kt",
     "src/main/kotlin/com/workos/models/AuthenticationMagicAuthFailedData.kt",
     "src/main/kotlin/com/workos/models/AuthenticationMagicAuthFailedDataError.kt",
@@ -171,6 +181,11 @@
     "src/main/kotlin/com/workos/models/AuthenticationMagicAuthSucceededData.kt",
     "src/main/kotlin/com/workos/models/AuthenticationMethodNotAllowedErrorBody.kt",
     "src/main/kotlin/com/workos/models/AuthenticationMethodNotAllowedOAuthErrorBody.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationMfaFailed.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationMfaFailedData.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationMfaFailedDataError.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationMfaSucceeded.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationMfaSucceededData.kt",
     "src/main/kotlin/com/workos/models/AuthenticationOAuthFailed.kt",
     "src/main/kotlin/com/workos/models/AuthenticationOAuthFailedData.kt",
     "src/main/kotlin/com/workos/models/AuthenticationOAuthFailedDataError.kt",
@@ -190,20 +205,20 @@
     "src/main/kotlin/com/workos/models/AuthenticationRadarRiskDetectedData.kt",
     "src/main/kotlin/com/workos/models/AuthenticationReauthenticationSucceeded.kt",
     "src/main/kotlin/com/workos/models/AuthenticationReauthenticationSucceededData.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOFailed.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOFailedData.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOFailedDataError.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOFailedDataSSO.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOStarted.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOStartedData.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOStartedDataSSO.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOSucceeded.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOSucceededData.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOSucceededDataSSO.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOTimedOut.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOTimedOutData.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOTimedOutDataError.kt",
-    "src/main/kotlin/com/workos/models/AuthenticationSSOTimedOutDataSSO.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoFailed.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoFailedData.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoFailedDataError.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoFailedDataSso.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoStarted.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoStartedData.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoStartedDataSso.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoSucceeded.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoSucceededData.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoSucceededDataSso.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoTimedOut.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoTimedOutData.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoTimedOutDataError.kt",
+    "src/main/kotlin/com/workos/models/AuthenticationSsoTimedOutDataSso.kt",
     "src/main/kotlin/com/workos/models/AuthkitOAuthResource.kt",
     "src/main/kotlin/com/workos/models/AuthorizationCheck.kt",
     "src/main/kotlin/com/workos/models/AuthorizationCodeSessionAuthenticateRequest.kt",
@@ -219,7 +234,10 @@
     "src/main/kotlin/com/workos/models/ChallengeAuthenticationFactor.kt",
     "src/main/kotlin/com/workos/models/CheckAuthorization.kt",
     "src/main/kotlin/com/workos/models/ClaimViewResponse.kt",
+    "src/main/kotlin/com/workos/models/ClaimViewResponseAgentClient.kt",
+    "src/main/kotlin/com/workos/models/ClaimViewResponseAgentProfile.kt",
     "src/main/kotlin/com/workos/models/ClaimViewResponseOrganization.kt",
+    "src/main/kotlin/com/workos/models/ClaimViewResponseResource.kt",
     "src/main/kotlin/com/workos/models/ClientApiToken.kt",
     "src/main/kotlin/com/workos/models/ClientApiTokenResponse.kt",
     "src/main/kotlin/com/workos/models/ClientCredentialsDataIntegrationVendedCredential.kt",
@@ -249,18 +267,18 @@
     "src/main/kotlin/com/workos/models/ConnectionDeletedData.kt",
     "src/main/kotlin/com/workos/models/ConnectionDomain.kt",
     "src/main/kotlin/com/workos/models/ConnectionFinishErrorBody.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateRenewalRequired.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateRenewalRequiredData.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateRenewalRequiredDataCertificate.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateRenewalRequiredDataConnection.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateRenewed.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateRenewedData.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateRenewedDataCertificate.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateRenewedDataConnection.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateReplaced.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateReplacedData.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateReplacedDataCertificate.kt",
-    "src/main/kotlin/com/workos/models/ConnectionSAMLCertificateReplacedDataConnection.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateRenewalRequired.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateRenewalRequiredData.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateRenewalRequiredDataCertificate.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateRenewalRequiredDataConnection.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateRenewed.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateRenewedData.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateRenewedDataCertificate.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateRenewedDataConnection.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateReplaced.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateReplacedData.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateReplacedDataCertificate.kt",
+    "src/main/kotlin/com/workos/models/ConnectionSamlCertificateReplacedDataConnection.kt",
     "src/main/kotlin/com/workos/models/ConnectionTypeNotUpdatableErrorBody.kt",
     "src/main/kotlin/com/workos/models/CorsOriginResponse.kt",
     "src/main/kotlin/com/workos/models/CreateApplicationSecret.kt",
@@ -272,7 +290,7 @@
     "src/main/kotlin/com/workos/models/CreateConnectionAttributeMaps.kt",
     "src/main/kotlin/com/workos/models/CreateConnectionKeyPair.kt",
     "src/main/kotlin/com/workos/models/CreateConnectionOidcOptions.kt",
-    "src/main/kotlin/com/workos/models/CreateConnectionSAMLOptions.kt",
+    "src/main/kotlin/com/workos/models/CreateConnectionSamlOptions.kt",
     "src/main/kotlin/com/workos/models/CreateConnectionStandardAttributes.kt",
     "src/main/kotlin/com/workos/models/CreateCorsOrigin.kt",
     "src/main/kotlin/com/workos/models/CreateDataIntegration.kt",
@@ -294,7 +312,7 @@
     "src/main/kotlin/com/workos/models/CreatePasswordResetToken.kt",
     "src/main/kotlin/com/workos/models/CreateRedirectUri.kt",
     "src/main/kotlin/com/workos/models/CreateRole.kt",
-    "src/main/kotlin/com/workos/models/CreateSAMLIdpSigningCertificate.kt",
+    "src/main/kotlin/com/workos/models/CreateSamlIdpSigningCertificate.kt",
     "src/main/kotlin/com/workos/models/CreateTeam.kt",
     "src/main/kotlin/com/workos/models/CreateUser.kt",
     "src/main/kotlin/com/workos/models/CreateUserApiKey.kt",
@@ -337,8 +355,10 @@
     "src/main/kotlin/com/workos/models/DataIntegrationsVendCredentialsRequest.kt",
     "src/main/kotlin/com/workos/models/DecryptRequest.kt",
     "src/main/kotlin/com/workos/models/DecryptResponse.kt",
+    "src/main/kotlin/com/workos/models/DefaultRedirectUriRequiredErrorBody.kt",
     "src/main/kotlin/com/workos/models/DeleteGroupRoleAssignmentsByCriteria.kt",
     "src/main/kotlin/com/workos/models/DeleteObjectResponse.kt",
+    "src/main/kotlin/com/workos/models/DeleteVaultKeyResponse.kt",
     "src/main/kotlin/com/workos/models/DeviceAuthorizationResponse.kt",
     "src/main/kotlin/com/workos/models/DeviceCodeSessionAuthenticateRequest.kt",
     "src/main/kotlin/com/workos/models/Directory.kt",
@@ -513,9 +533,10 @@
     "src/main/kotlin/com/workos/models/InvalidCredentialsErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidEmailErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidGrantOAuthErrorBody.kt",
-    "src/main/kotlin/com/workos/models/InvalidIdpSSOUrlErrorBody.kt",
+    "src/main/kotlin/com/workos/models/InvalidIdpSsoUrlErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidLinkAuthorizationCodeOAuthErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidLocaleErrorBody.kt",
+    "src/main/kotlin/com/workos/models/InvalidLogoutUriErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidMetadataErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidOneTimeCodeErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidOrganizationIdErrorBody.kt",
@@ -529,6 +550,7 @@
     "src/main/kotlin/com/workos/models/InvalidRequestParametersErrorBodyWithErrors.kt",
     "src/main/kotlin/com/workos/models/InvalidRoleErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidUrlErrorBody.kt",
+    "src/main/kotlin/com/workos/models/InvalidWildcardLogoutUriErrorBody.kt",
     "src/main/kotlin/com/workos/models/Invitation.kt",
     "src/main/kotlin/com/workos/models/InvitationAccepted.kt",
     "src/main/kotlin/com/workos/models/InvitationAcceptedData.kt",
@@ -552,21 +574,23 @@
     "src/main/kotlin/com/workos/models/ItContact.kt",
     "src/main/kotlin/com/workos/models/ItContactList.kt",
     "src/main/kotlin/com/workos/models/ItContactListListMetadata.kt",
-    "src/main/kotlin/com/workos/models/JWTTemplateResponse.kt",
     "src/main/kotlin/com/workos/models/JwksResponse.kt",
     "src/main/kotlin/com/workos/models/JwksResponseKeys.kt",
+    "src/main/kotlin/com/workos/models/JwtTemplateResponse.kt",
     "src/main/kotlin/com/workos/models/ListMetadata.kt",
-    "src/main/kotlin/com/workos/models/MFAChallengeErrorBody.kt",
-    "src/main/kotlin/com/workos/models/MFAEnrollmentErrorBody.kt",
-    "src/main/kotlin/com/workos/models/MFAEnrollmentOAuthErrorBody.kt",
-    "src/main/kotlin/com/workos/models/MFATotpSessionAuthenticateRequest.kt",
+    "src/main/kotlin/com/workos/models/LogoutUri.kt",
+    "src/main/kotlin/com/workos/models/LogoutUrisCreateRequest.kt",
     "src/main/kotlin/com/workos/models/MagicAuth.kt",
     "src/main/kotlin/com/workos/models/MagicAuthCodeSessionAuthenticateRequest.kt",
     "src/main/kotlin/com/workos/models/MagicAuthCreated.kt",
     "src/main/kotlin/com/workos/models/MagicAuthCreatedData.kt",
     "src/main/kotlin/com/workos/models/MagicAuthSendMagicAuthCodeAndReturnResponse.kt",
+    "src/main/kotlin/com/workos/models/MfaChallengeErrorBody.kt",
+    "src/main/kotlin/com/workos/models/MfaEnrollmentErrorBody.kt",
+    "src/main/kotlin/com/workos/models/MfaEnrollmentOAuthErrorBody.kt",
+    "src/main/kotlin/com/workos/models/MfaTotpSessionAuthenticateRequest.kt",
     "src/main/kotlin/com/workos/models/MultipleRolesNotEnabledErrorBody.kt",
-    "src/main/kotlin/com/workos/models/MustUseSSOForSelectedOrganizationMessageErrorBody.kt",
+    "src/main/kotlin/com/workos/models/MustUseSsoForSelectedOrganizationMessageErrorBody.kt",
     "src/main/kotlin/com/workos/models/NewConnectApplicationSecret.kt",
     "src/main/kotlin/com/workos/models/NormalizedEmail.kt",
     "src/main/kotlin/com/workos/models/OAuthDataIntegrationVendedCredential.kt",
@@ -629,7 +653,6 @@
     "src/main/kotlin/com/workos/models/OrganizationUpdated.kt",
     "src/main/kotlin/com/workos/models/OrganizationUpdatedData.kt",
     "src/main/kotlin/com/workos/models/OrganizationUpdatedDataDomain.kt",
-    "src/main/kotlin/com/workos/models/PKCENotSupportedOAuthErrorBody.kt",
     "src/main/kotlin/com/workos/models/PasskeyProgressiveEnrollmentErrorBody.kt",
     "src/main/kotlin/com/workos/models/PasswordAndPasswordHashProvidedErrorBody.kt",
     "src/main/kotlin/com/workos/models/PasswordAndPasswordHashTypeProvidedErrorBody.kt",
@@ -644,7 +667,7 @@
     "src/main/kotlin/com/workos/models/PatchConnection.kt",
     "src/main/kotlin/com/workos/models/PatchConnectionAttributeMaps.kt",
     "src/main/kotlin/com/workos/models/PatchConnectionOidcOptions.kt",
-    "src/main/kotlin/com/workos/models/PatchConnectionSAMLOptions.kt",
+    "src/main/kotlin/com/workos/models/PatchConnectionSamlOptions.kt",
     "src/main/kotlin/com/workos/models/PatchConnectionStandardAttributes.kt",
     "src/main/kotlin/com/workos/models/PatchGroupMemberships.kt",
     "src/main/kotlin/com/workos/models/PatchGroupRoleAssignments.kt",
@@ -671,9 +694,21 @@
     "src/main/kotlin/com/workos/models/PipesConnectedAccountConnectionFailedData.kt",
     "src/main/kotlin/com/workos/models/PipesConnectedAccountDisconnected.kt",
     "src/main/kotlin/com/workos/models/PipesConnectedAccountReauthorizationNeeded.kt",
+    "src/main/kotlin/com/workos/models/PkceNotSupportedOAuthErrorBody.kt",
     "src/main/kotlin/com/workos/models/PolicyDeniedErrorBody.kt",
     "src/main/kotlin/com/workos/models/PortalLinkResponse.kt",
     "src/main/kotlin/com/workos/models/Profile.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResource.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResourceCreated.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResourceDeleted.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResourcePermission.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResourceUpdated.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResourcesCreateRequest.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResourcesCreateRequestPermission.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResourcesLinkPermissionRequest.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResourcesLinkPermissionsRequest.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResourcesLinkPermissionsRequestPermission.kt",
+    "src/main/kotlin/com/workos/models/ProtectedResourcesUpdateRequest.kt",
     "src/main/kotlin/com/workos/models/RadarChallenge.kt",
     "src/main/kotlin/com/workos/models/RadarChallengeCreated.kt",
     "src/main/kotlin/com/workos/models/RadarChallengeCreatedData.kt",
@@ -687,8 +722,8 @@
     "src/main/kotlin/com/workos/models/RadarDetectionDomainSignUps.kt",
     "src/main/kotlin/com/workos/models/RadarDetectionEvidence.kt",
     "src/main/kotlin/com/workos/models/RadarDetectionEvidenceRestriction.kt",
+    "src/main/kotlin/com/workos/models/RadarDetectionIPSignUps.kt",
     "src/main/kotlin/com/workos/models/RadarDetectionImpossibleTravelDetails.kt",
-    "src/main/kotlin/com/workos/models/RadarDetectionIpSignUps.kt",
     "src/main/kotlin/com/workos/models/RadarDetectionList.kt",
     "src/main/kotlin/com/workos/models/RadarDetectionLocation.kt",
     "src/main/kotlin/com/workos/models/RadarDetectionPreviousAttempt.kt",
@@ -741,18 +776,11 @@
     "src/main/kotlin/com/workos/models/RoleList.kt",
     "src/main/kotlin/com/workos/models/RoleUpdated.kt",
     "src/main/kotlin/com/workos/models/RoleUpdatedData.kt",
-    "src/main/kotlin/com/workos/models/SAMLIdpSigningCertificate.kt",
-    "src/main/kotlin/com/workos/models/SAMLIdpSigningCertificateList.kt",
-    "src/main/kotlin/com/workos/models/SAMLSpEncryptionCertificate.kt",
-    "src/main/kotlin/com/workos/models/SAMLSpEncryptionCertificateList.kt",
-    "src/main/kotlin/com/workos/models/SAMLSpSigningCertificate.kt",
-    "src/main/kotlin/com/workos/models/SSOAuthorizeUrlResponse.kt",
-    "src/main/kotlin/com/workos/models/SSODeviceAuthorizationRequest.kt",
-    "src/main/kotlin/com/workos/models/SSOLogoutAuthorizeRequest.kt",
-    "src/main/kotlin/com/workos/models/SSOLogoutAuthorizeResponse.kt",
-    "src/main/kotlin/com/workos/models/SSORequiredOAuthErrorBodyWithConnectionIdsListEmail.kt",
-    "src/main/kotlin/com/workos/models/SSOTokenResponse.kt",
-    "src/main/kotlin/com/workos/models/SSOTokenResponseOAuthToken.kt",
+    "src/main/kotlin/com/workos/models/SamlIdpSigningCertificate.kt",
+    "src/main/kotlin/com/workos/models/SamlIdpSigningCertificateList.kt",
+    "src/main/kotlin/com/workos/models/SamlSpEncryptionCertificate.kt",
+    "src/main/kotlin/com/workos/models/SamlSpEncryptionCertificateList.kt",
+    "src/main/kotlin/com/workos/models/SamlSpSigningCertificate.kt",
     "src/main/kotlin/com/workos/models/SendEmailChange.kt",
     "src/main/kotlin/com/workos/models/SendRadarSmsChallenge.kt",
     "src/main/kotlin/com/workos/models/SendRadarSmsChallengeResponse.kt",
@@ -772,6 +800,13 @@
     "src/main/kotlin/com/workos/models/SmsChallengeQuotaReachedErrorBody.kt",
     "src/main/kotlin/com/workos/models/SmsChallengeRateLimitedErrorBody.kt",
     "src/main/kotlin/com/workos/models/SmsSignIn.kt",
+    "src/main/kotlin/com/workos/models/SsoAuthorizeUrlResponse.kt",
+    "src/main/kotlin/com/workos/models/SsoDeviceAuthorizationRequest.kt",
+    "src/main/kotlin/com/workos/models/SsoLogoutAuthorizeRequest.kt",
+    "src/main/kotlin/com/workos/models/SsoLogoutAuthorizeResponse.kt",
+    "src/main/kotlin/com/workos/models/SsoRequiredOAuthErrorBodyWithConnectionIdsListEmail.kt",
+    "src/main/kotlin/com/workos/models/SsoTokenResponse.kt",
+    "src/main/kotlin/com/workos/models/SsoTokenResponseOAuthToken.kt",
     "src/main/kotlin/com/workos/models/StaleAccount.kt",
     "src/main/kotlin/com/workos/models/SubResourceScopedRoleNotAllowedErrorBodyWithRoleSlug.kt",
     "src/main/kotlin/com/workos/models/Team.kt",
@@ -790,16 +825,19 @@
     "src/main/kotlin/com/workos/models/UpdateCustomProviderDefinition.kt",
     "src/main/kotlin/com/workos/models/UpdateDataIntegration.kt",
     "src/main/kotlin/com/workos/models/UpdateGroup.kt",
-    "src/main/kotlin/com/workos/models/UpdateJWTTemplate.kt",
+    "src/main/kotlin/com/workos/models/UpdateJwtTemplate.kt",
     "src/main/kotlin/com/workos/models/UpdateOAuthApplication.kt",
     "src/main/kotlin/com/workos/models/UpdateObjectRequest.kt",
     "src/main/kotlin/com/workos/models/UpdateOrganization.kt",
     "src/main/kotlin/com/workos/models/UpdateOrganizationRole.kt",
+    "src/main/kotlin/com/workos/models/UpdateRedirectUri.kt",
     "src/main/kotlin/com/workos/models/UpdateRole.kt",
     "src/main/kotlin/com/workos/models/UpdateUser.kt",
     "src/main/kotlin/com/workos/models/UpdateUserOrganizationMembership.kt",
     "src/main/kotlin/com/workos/models/UpdateUserOrganizationMembershipWithRoleSlug.kt",
     "src/main/kotlin/com/workos/models/UpdateUserOrganizationMembershipWithRoleSlugs.kt",
+    "src/main/kotlin/com/workos/models/UpdateVaultKeyRequest.kt",
+    "src/main/kotlin/com/workos/models/UpdateVaultKeyResponse.kt",
     "src/main/kotlin/com/workos/models/UpdateWebhookEndpoint.kt",
     "src/main/kotlin/com/workos/models/User.kt",
     "src/main/kotlin/com/workos/models/UserApiKey.kt",
@@ -855,6 +893,11 @@
     "src/main/kotlin/com/workos/models/VaultKekCreatedData.kt",
     "src/main/kotlin/com/workos/models/VaultKekDeleted.kt",
     "src/main/kotlin/com/workos/models/VaultKekDeletedData.kt",
+    "src/main/kotlin/com/workos/models/VaultKey.kt",
+    "src/main/kotlin/com/workos/models/VaultKeyMetadataRequest.kt",
+    "src/main/kotlin/com/workos/models/VaultKeyMetadataResponse.kt",
+    "src/main/kotlin/com/workos/models/VaultKeyRotation.kt",
+    "src/main/kotlin/com/workos/models/VaultKeySummary.kt",
     "src/main/kotlin/com/workos/models/VaultMetadataRead.kt",
     "src/main/kotlin/com/workos/models/VaultMetadataReadData.kt",
     "src/main/kotlin/com/workos/models/VaultNamesListed.kt",
@@ -875,6 +918,7 @@
     "src/main/kotlin/com/workos/models/WebhookEndpoint.kt",
     "src/main/kotlin/com/workos/models/WidgetSessionToken.kt",
     "src/main/kotlin/com/workos/models/WidgetSessionTokenResponse.kt",
+    "src/main/kotlin/com/workos/models/WildcardDefaultRedirectUriNotAllowedErrorBody.kt",
     "src/main/kotlin/com/workos/models/WorkOSEvent.kt",
     "src/main/kotlin/com/workos/multifactorauth/MultiFactorAuth.kt",
     "src/main/kotlin/com/workos/organizationdomains/OrganizationDomains.kt",
@@ -882,22 +926,32 @@
     "src/main/kotlin/com/workos/organizations/Organizations.kt",
     "src/main/kotlin/com/workos/organizationsissuertrusts/OrganizationsIssuerTrusts.kt",
     "src/main/kotlin/com/workos/pipes/Pipes.kt",
-    "src/main/kotlin/com/workos/pipesprovider/PipesProvider.kt",
     "src/main/kotlin/com/workos/platformteams/PlatformTeams.kt",
+    "src/main/kotlin/com/workos/protectedresources/ProtectedResources.kt",
     "src/main/kotlin/com/workos/radar/Radar.kt",
-    "src/main/kotlin/com/workos/sso/SSO.kt",
+    "src/main/kotlin/com/workos/sso/Sso.kt",
     "src/main/kotlin/com/workos/types/AgentAdminValidateCredentialRequestType.kt",
+    "src/main/kotlin/com/workos/types/AgentBlueprintAllowedAuthMethods.kt",
+    "src/main/kotlin/com/workos/types/AgentBlueprintCreatedDataAllowedAuthMethods.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintCreatedDataInvocableAsInstanceTypes.kt",
+    "src/main/kotlin/com/workos/types/AgentBlueprintCreatedDataPermissionsEnforcement.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintCreatedDataScopedPermissionInstanceTypes.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintInvocableAsInstanceTypes.kt",
+    "src/main/kotlin/com/workos/types/AgentBlueprintPermissionsEnforcement.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintScopedPermissionInstanceTypes.kt",
+    "src/main/kotlin/com/workos/types/AgentBlueprintUpdatedDataAllowedAuthMethods.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintUpdatedDataInvocableAsInstanceTypes.kt",
+    "src/main/kotlin/com/workos/types/AgentBlueprintUpdatedDataPermissionsEnforcement.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintUpdatedDataScopedPermissionInstanceTypes.kt",
+    "src/main/kotlin/com/workos/types/AgentBlueprintsCreateRequestAllowedAuthMethods.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintsCreateRequestInvocableAsInstanceTypes.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintsCreateRequestPermissionInstanceTypes.kt",
+    "src/main/kotlin/com/workos/types/AgentBlueprintsCreateRequestPermissionsEnforcement.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintsTokenMintTokenRequestType.kt",
+    "src/main/kotlin/com/workos/types/AgentBlueprintsUpdateRequestAllowedAuthMethods.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintsUpdateRequestInvocableAsInstanceTypes.kt",
     "src/main/kotlin/com/workos/types/AgentBlueprintsUpdateRequestPermissionInstanceTypes.kt",
+    "src/main/kotlin/com/workos/types/AgentBlueprintsUpdateRequestPermissionsEnforcement.kt",
     "src/main/kotlin/com/workos/types/AgentInstanceCreatedDataType.kt",
     "src/main/kotlin/com/workos/types/AgentInstanceDeletedDataType.kt",
     "src/main/kotlin/com/workos/types/AgentInstanceSessionStatus.kt",
@@ -907,6 +961,12 @@
     "src/main/kotlin/com/workos/types/AgentRegistrationCreatedDataStatus.kt",
     "src/main/kotlin/com/workos/types/AgentRegistrationKind.kt",
     "src/main/kotlin/com/workos/types/AgentRegistrationStatus.kt",
+    "src/main/kotlin/com/workos/types/ApplicationGrantCreatedDataApplicationActorKind.kt",
+    "src/main/kotlin/com/workos/types/ApplicationGrantCreatedDataApplicationAuthorizationKind.kt",
+    "src/main/kotlin/com/workos/types/ApplicationGrantCreatedDataAuthkitOAuthResourceKind.kt",
+    "src/main/kotlin/com/workos/types/ApplicationGrantCreatedDataKind.kt",
+    "src/main/kotlin/com/workos/types/ApplicationGrantDownscopedDataKind.kt",
+    "src/main/kotlin/com/workos/types/ApplicationGrantRevokedDataKind.kt",
     "src/main/kotlin/com/workos/types/ApplicationsRegistrationTypes.kt",
     "src/main/kotlin/com/workos/types/AuditLogConfigurationLogStreamState.kt",
     "src/main/kotlin/com/workos/types/AuditLogConfigurationLogStreamType.kt",
@@ -920,6 +980,7 @@
     "src/main/kotlin/com/workos/types/AuthorizationAssignment.kt",
     "src/main/kotlin/com/workos/types/AuthorizationUrlNotFoundErrorBodyCode.kt",
     "src/main/kotlin/com/workos/types/AuthorizationUrlRequestErrorBodyCode.kt",
+    "src/main/kotlin/com/workos/types/ClaimViewResponseAgentProfilePermissionsEnforcement.kt",
     "src/main/kotlin/com/workos/types/ClaimViewResponseStatus.kt",
     "src/main/kotlin/com/workos/types/ConnectedAccountAuthMethod.kt",
     "src/main/kotlin/com/workos/types/ConnectedAccountConnectionRole.kt",
@@ -936,9 +997,9 @@
     "src/main/kotlin/com/workos/types/ConnectionDeletedDataConnectionType.kt",
     "src/main/kotlin/com/workos/types/ConnectionDeletedDataState.kt",
     "src/main/kotlin/com/workos/types/ConnectionFinishErrorBodyCode.kt",
-    "src/main/kotlin/com/workos/types/ConnectionSAMLCertificateRenewalRequiredDataCertificateCertificateType.kt",
-    "src/main/kotlin/com/workos/types/ConnectionSAMLCertificateRenewedDataCertificateCertificateType.kt",
-    "src/main/kotlin/com/workos/types/ConnectionSAMLCertificateReplacedDataCertificateCertificateType.kt",
+    "src/main/kotlin/com/workos/types/ConnectionSamlCertificateRenewalRequiredDataCertificateCertificateType.kt",
+    "src/main/kotlin/com/workos/types/ConnectionSamlCertificateRenewedDataCertificateCertificateType.kt",
+    "src/main/kotlin/com/workos/types/ConnectionSamlCertificateReplacedDataCertificateCertificateType.kt",
     "src/main/kotlin/com/workos/types/ConnectionState.kt",
     "src/main/kotlin/com/workos/types/ConnectionStatus.kt",
     "src/main/kotlin/com/workos/types/ConnectionType.kt",
@@ -1051,12 +1112,18 @@
     "src/main/kotlin/com/workos/types/PipesOwnership.kt",
     "src/main/kotlin/com/workos/types/PipesProviderOwnership.kt",
     "src/main/kotlin/com/workos/types/ProfileConnectionType.kt",
+    "src/main/kotlin/com/workos/types/ProtectedResourceKind.kt",
+    "src/main/kotlin/com/workos/types/ProtectedResourcePermissionKind.kt",
+    "src/main/kotlin/com/workos/types/ProtectedResourcesCreateRequestKind.kt",
+    "src/main/kotlin/com/workos/types/ProtectedResourcesCreateRequestPermissionKind.kt",
+    "src/main/kotlin/com/workos/types/ProtectedResourcesLinkPermissionRequestKind.kt",
+    "src/main/kotlin/com/workos/types/ProtectedResourcesLinkPermissionsRequestPermissionKind.kt",
     "src/main/kotlin/com/workos/types/RadarDetectionAction.kt",
     "src/main/kotlin/com/workos/types/RadarDetectionAuthMethod.kt",
     "src/main/kotlin/com/workos/types/RadarDetectionBotDetectionDetailsBrowserSignals.kt",
     "src/main/kotlin/com/workos/types/RadarDetectionBotDetectionDetailsDecidedBy.kt",
     "src/main/kotlin/com/workos/types/RadarDetectionBotDetectionDetailsEmailPattern.kt",
-    "src/main/kotlin/com/workos/types/RadarDetectionBotDetectionDetailsIpRisk.kt",
+    "src/main/kotlin/com/workos/types/RadarDetectionBotDetectionDetailsIPRisk.kt",
     "src/main/kotlin/com/workos/types/RadarDetectionBotDetectionSignalAction.kt",
     "src/main/kotlin/com/workos/types/RadarDetectionBotDetectionSignalSignal.kt",
     "src/main/kotlin/com/workos/types/RadarDetectionBruteForceAttackDetailsMatchedOn.kt",
@@ -1078,8 +1145,6 @@
     "src/main/kotlin/com/workos/types/ResourceExportDownloadedDataResourceType.kt",
     "src/main/kotlin/com/workos/types/ResourceExportFailedDataResourceType.kt",
     "src/main/kotlin/com/workos/types/RoleType.kt",
-    "src/main/kotlin/com/workos/types/SSOGrantType.kt",
-    "src/main/kotlin/com/workos/types/SSOProvider.kt",
     "src/main/kotlin/com/workos/types/SendEmailChangeLocale.kt",
     "src/main/kotlin/com/workos/types/SendVerificationEmailLocale.kt",
     "src/main/kotlin/com/workos/types/SessionCreatedDataAuthMethod.kt",
@@ -1088,6 +1153,8 @@
     "src/main/kotlin/com/workos/types/SessionRevokedDataStatus.kt",
     "src/main/kotlin/com/workos/types/SmsSignInTrigger.kt",
     "src/main/kotlin/com/workos/types/SortOrder.kt",
+    "src/main/kotlin/com/workos/types/SsoGrantType.kt",
+    "src/main/kotlin/com/workos/types/SsoProvider.kt",
     "src/main/kotlin/com/workos/types/TeamProductionState.kt",
     "src/main/kotlin/com/workos/types/TokenQueryGrantType.kt",
     "src/main/kotlin/com/workos/types/UpdateAuditLogsRetentionRetentionPeriod.kt",
@@ -1119,6 +1186,8 @@
     "src/main/kotlin/com/workos/types/VaultDekRekeyedDataActorSource.kt",
     "src/main/kotlin/com/workos/types/VaultKekCreatedDataActorSource.kt",
     "src/main/kotlin/com/workos/types/VaultKekDeletedDataActorSource.kt",
+    "src/main/kotlin/com/workos/types/VaultKeyProvider.kt",
+    "src/main/kotlin/com/workos/types/VaultKeySummaryProvider.kt",
     "src/main/kotlin/com/workos/types/VaultMetadataReadDataActorSource.kt",
     "src/main/kotlin/com/workos/types/VaultNamesListedDataActorSource.kt",
     "src/main/kotlin/com/workos/types/WaitlistEntryState.kt",
@@ -1148,10 +1217,10 @@
     "src/test/kotlin/com/workos/organizations/OrganizationsTest.kt",
     "src/test/kotlin/com/workos/organizationsissuertrusts/OrganizationsIssuerTrustsTest.kt",
     "src/test/kotlin/com/workos/pipes/PipesTest.kt",
-    "src/test/kotlin/com/workos/pipesprovider/PipesProviderTest.kt",
     "src/test/kotlin/com/workos/platformteams/PlatformTeamsTest.kt",
+    "src/test/kotlin/com/workos/protectedresources/ProtectedResourcesTest.kt",
     "src/test/kotlin/com/workos/radar/RadarTest.kt",
-    "src/test/kotlin/com/workos/sso/SSOTest.kt",
+    "src/test/kotlin/com/workos/sso/SsoTest.kt",
     "src/test/kotlin/com/workos/usermanagement/UserManagementTest.kt",
     "src/test/kotlin/com/workos/vault/VaultTest.kt",
     "src/test/kotlin/com/workos/webhooks/WebhooksTest.kt",
@@ -1192,6 +1261,10 @@
     },
     "POST /agents/credentials/validate": {
       "sdkMethod": "createValidate",
+      "service": "agents"
+    },
+    "GET /agents/registrations": {
+      "sdkMethod": "listRegistrations",
       "service": "agents"
     },
     "GET /agents/registrations/{id}": {
@@ -1489,39 +1562,39 @@
       "service": "sso"
     },
     "GET /connections/{connectionId}/saml_idp_signing_certs": {
-      "sdkMethod": "listConnectionSAMLIdpSigningCerts",
+      "sdkMethod": "listConnectionSamlIdpSigningCerts",
       "service": "sso"
     },
     "POST /connections/{connectionId}/saml_idp_signing_certs": {
-      "sdkMethod": "createConnectionSAMLIdpSigningCert",
+      "sdkMethod": "createConnectionSamlIdpSigningCert",
       "service": "sso"
     },
     "DELETE /connections/{connectionId}/saml_idp_signing_certs/{certificateId}": {
-      "sdkMethod": "deleteConnectionSAMLIdpSigningCert",
+      "sdkMethod": "deleteConnectionSamlIdpSigningCert",
       "service": "sso"
     },
     "GET /connections/{connectionId}/saml_sp_encryption_certs": {
-      "sdkMethod": "listConnectionSAMLSpEncryptionCerts",
+      "sdkMethod": "listConnectionSamlSpEncryptionCerts",
       "service": "sso"
     },
     "POST /connections/{connectionId}/saml_sp_encryption_certs": {
-      "sdkMethod": "createConnectionSAMLSpEncryptionCert",
+      "sdkMethod": "createConnectionSamlSpEncryptionCert",
       "service": "sso"
     },
     "DELETE /connections/{connectionId}/saml_sp_encryption_certs/{certificateId}": {
-      "sdkMethod": "deleteConnectionSAMLSpEncryptionCert",
+      "sdkMethod": "deleteConnectionSamlSpEncryptionCert",
       "service": "sso"
     },
     "GET /connections/{connectionId}/saml_sp_signing_cert": {
-      "sdkMethod": "listConnectionSAMLSpSigningCert",
+      "sdkMethod": "listConnectionSamlSpSigningCert",
       "service": "sso"
     },
     "POST /connections/{connectionId}/saml_sp_signing_cert": {
-      "sdkMethod": "createConnectionSAMLSpSigningCert",
+      "sdkMethod": "createConnectionSamlSpSigningCert",
       "service": "sso"
     },
     "DELETE /connections/{connectionId}/saml_sp_signing_cert/{certificateId}": {
-      "sdkMethod": "deleteConnectionSAMLSpSigningCert",
+      "sdkMethod": "deleteConnectionSamlSpSigningCert",
       "service": "sso"
     },
     "GET /connections/{id}": {
@@ -1722,11 +1795,11 @@
     },
     "GET /organizations/{organizationId}/data_integration_configurations": {
       "sdkMethod": "listOrganizationDataIntegrationConfigurations",
-      "service": "pipesProvider"
+      "service": "pipes"
     },
     "PUT /organizations/{organizationId}/data_integration_configurations/{slug}": {
       "sdkMethod": "updateOrganizationDataIntegrationConfiguration",
-      "service": "pipesProvider"
+      "service": "pipes"
     },
     "GET /organizations/{organizationId}/feature-flags": {
       "sdkMethod": "listOrganizationFeatureFlags",
@@ -1847,6 +1920,62 @@
     "POST /portal/revoke_link": {
       "sdkMethod": "revokeLink",
       "service": "adminPortal"
+    },
+    "GET /protected_resources": {
+      "sdkMethod": "list",
+      "service": "protectedResources"
+    },
+    "POST /protected_resources": {
+      "sdkMethod": "create",
+      "service": "protectedResources"
+    },
+    "GET /protected_resources/{id}": {
+      "sdkMethod": "get",
+      "service": "protectedResources"
+    },
+    "PATCH /protected_resources/{id}": {
+      "sdkMethod": "update",
+      "service": "protectedResources"
+    },
+    "DELETE /protected_resources/{id}": {
+      "sdkMethod": "delete",
+      "service": "protectedResources"
+    },
+    "PUT /protected_resources/{id}/agent_blueprints/{agent_blueprint_id}": {
+      "sdkMethod": "updateAgentBlueprint",
+      "service": "protectedResources"
+    },
+    "DELETE /protected_resources/{id}/agent_blueprints/{agent_blueprint_id}": {
+      "sdkMethod": "deleteAgentBlueprint",
+      "service": "protectedResources"
+    },
+    "GET /protected_resources/{id}/indicators": {
+      "sdkMethod": "listIndicators",
+      "service": "protectedResources"
+    },
+    "PUT /protected_resources/{id}/indicators/{indicator_id}": {
+      "sdkMethod": "updateIndicator",
+      "service": "protectedResources"
+    },
+    "DELETE /protected_resources/{id}/indicators/{indicator_id}": {
+      "sdkMethod": "deleteIndicator",
+      "service": "protectedResources"
+    },
+    "GET /protected_resources/{id}/permissions": {
+      "sdkMethod": "listPermissions",
+      "service": "protectedResources"
+    },
+    "POST /protected_resources/{id}/permissions": {
+      "sdkMethod": "createPermission",
+      "service": "protectedResources"
+    },
+    "PUT /protected_resources/{id}/permissions/{permission_slug}": {
+      "sdkMethod": "updatePermission",
+      "service": "protectedResources"
+    },
+    "DELETE /protected_resources/{id}/permissions/{permission_slug}": {
+      "sdkMethod": "deletePermission",
+      "service": "protectedResources"
     },
     "POST /radar/attempts": {
       "sdkMethod": "createAttempt",
@@ -1994,6 +2123,10 @@
       "sdkMethod": "getByExternalId",
       "service": "userManagement"
     },
+    "GET /user_management/users/identities/{provider}/{idp_id}": {
+      "sdkMethod": "getIdentity",
+      "service": "userManagement"
+    },
     "GET /user_management/users/{id}": {
       "sdkMethod": "get",
       "service": "userManagement"
@@ -2059,11 +2192,23 @@
       "service": "userManagement"
     },
     "GET /user_management/jwt_template": {
-      "sdkMethod": "listJWTTemplate",
+      "sdkMethod": "listJwtTemplate",
       "service": "userManagement"
     },
     "PUT /user_management/jwt_template": {
-      "sdkMethod": "updateJWTTemplate",
+      "sdkMethod": "updateJwtTemplate",
+      "service": "userManagement"
+    },
+    "GET /user_management/logout_uris": {
+      "sdkMethod": "listLogoutUris",
+      "service": "userManagement"
+    },
+    "POST /user_management/logout_uris": {
+      "sdkMethod": "createLogoutUris",
+      "service": "userManagement"
+    },
+    "DELETE /user_management/logout_uris/{id}": {
+      "sdkMethod": "deleteLogoutUris",
       "service": "userManagement"
     },
     "POST /user_management/magic_auth": {
@@ -2112,6 +2257,14 @@
     },
     "POST /user_management/redirect_uris": {
       "sdkMethod": "createRedirectUri",
+      "service": "userManagement"
+    },
+    "GET /user_management/redirect_uris/{id}": {
+      "sdkMethod": "getRedirectUris",
+      "service": "userManagement"
+    },
+    "PATCH /user_management/redirect_uris/{id}": {
+      "sdkMethod": "updateRedirectUris",
       "service": "userManagement"
     },
     "DELETE /user_management/redirect_uris/{id}": {
@@ -2186,6 +2339,10 @@
       "sdkMethod": "createWaitlistEntry",
       "service": "userManagement"
     },
+    "GET /vault/v1/keys": {
+      "sdkMethod": "listKeys",
+      "service": "vault"
+    },
     "POST /vault/v1/keys/data-key": {
       "sdkMethod": "createDataKey",
       "service": "vault"
@@ -2194,8 +2351,24 @@
       "sdkMethod": "createDecrypt",
       "service": "vault"
     },
+    "PUT /vault/v1/keys/metadata": {
+      "sdkMethod": "updateMetadata",
+      "service": "vault"
+    },
     "POST /vault/v1/keys/rekey": {
       "sdkMethod": "createRekey",
+      "service": "vault"
+    },
+    "GET /vault/v1/keys/{id}": {
+      "sdkMethod": "getKey",
+      "service": "vault"
+    },
+    "PUT /vault/v1/keys/{id}": {
+      "sdkMethod": "updateKey",
+      "service": "vault"
+    },
+    "DELETE /vault/v1/keys/{id}": {
+      "sdkMethod": "deleteKey",
       "service": "vault"
     },
     "GET /vault/v1/kv": {
@@ -2313,14 +2486,6 @@
     "GET /directory_users/{id}": {
       "sdkMethod": "getUser",
       "service": "directorySync"
-    },
-    "GET /agents/registrations": {
-      "sdkMethod": "listRegistrations",
-      "service": "agents"
-    },
-    "GET /user_management/users/identities/{provider}/{idp_id}": {
-      "sdkMethod": "getIdentity",
-      "service": "userManagement"
     }
   }
 }

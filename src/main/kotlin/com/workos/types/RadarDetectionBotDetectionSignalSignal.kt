@@ -12,12 +12,12 @@ enum class RadarDetectionBotDetectionSignalSignal(
 ) {
   @JsonEnumDefaultValue
   Unknown("unknown"),
-  RiskyIp("risky_ip"),
-  AnomalousIp("anomalous_ip"),
+  RiskyIP("risky_ip"),
+  AnomalousIP("anomalous_ip"),
   ExcessiveDomainSignUps("excessive_domain_sign_ups"),
   SuspiciousBrowserSignals("suspicious_browser_signals"),
   MissingDeviceFingerprint("missing_device_fingerprint"),
   SuspiciousEmailPattern("suspicious_email_pattern"),
   AutomatedClient("automated_client"),
-  WorkosRiskModel("workos_risk_model")
+  WorkOSRiskModel("workos_risk_model")
 }

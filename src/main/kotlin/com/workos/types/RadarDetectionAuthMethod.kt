@@ -16,7 +16,7 @@ enum class RadarDetectionAuthMethod(
   Passkey("passkey"),
   MagicAuth("magic_auth"),
   OAuth("oauth"),
-  SSO("sso"),
+  Sso("sso"),
   Authenticator("authenticator"),
   SmsOtp("sms_otp"),
   Other("other")

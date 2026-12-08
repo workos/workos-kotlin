@@ -31,6 +31,13 @@ class VaultTest : TestBase() {
   private fun api() = Vault(createWorkOSClient())
 
   @Test
+  fun `listKeys returns a typed response`() {
+    stubResponse("GET", "/vault/v1/keys", 200, "{\"data\": [], \"list_metadata\": {\"before\": null, \"after\": null}}")
+    val result = api().listKeys()
+    assertNotNull(result)
+  }
+
+  @Test
   fun `createDataKey returns a typed response`() {
     stubResponse(
       "POST",
@@ -59,6 +66,13 @@ class VaultTest : TestBase() {
   }
 
   @Test
+  fun `updateMetadata returns a typed response`() {
+    stubResponse("PUT", "/vault/v1/keys/metadata", 200, "{}")
+    val result = api().updateMetadata(emptyMap<String, String>())
+    assertNotNull(result)
+  }
+
+  @Test
   fun `createRekey returns a typed response`() {
     stubResponse(
       "POST",
@@ -75,6 +89,40 @@ class VaultTest : TestBase() {
       postRequestedFor(urlPathMatching("/vault/v1/keys/rekey"))
         .withRequestBody(matchingJsonPath("\$.encrypted_keys"))
     )
+  }
+
+  @Test
+  fun `getKey returns a typed response`() {
+    stubResponse(
+      "GET",
+      "/vault/v1/keys/sample-arg",
+      200,
+      "{\"context\": {}, \"created_at\": \"2024-01-01T00:00:00Z\", \"id\": \"sample\", \"provider\": \"wos_vault\", \"ready\": false, " +
+        "\"state\": \"sample\"}"
+    )
+    val result = api().getKey("sample-arg")
+    assertNotNull(result)
+    assertEquals("sample", result.id)
+    assertEquals(false, result.ready)
+    assertEquals("sample", result.state)
+  }
+
+  @Test
+  fun `updateKey returns a typed response`() {
+    stubResponse("PUT", "/vault/v1/keys/sample-arg", 200, "{\"success\": false}")
+    val result = api().updateKey("sample-arg", 0)
+    assertNotNull(result)
+    assertEquals(false, result.success)
+    wireMockRule.verify(
+      putRequestedFor(urlPathMatching("/vault/v1/keys/sample-arg"))
+        .withRequestBody(matchingJsonPath("\$.rotation_period"))
+    )
+  }
+
+  @Test
+  fun `deleteKey completes without throwing`() {
+    stubResponse("DELETE", "/vault/v1/keys/sample-arg", 204)
+    api().deleteKey("sample-arg")
   }
 
   @Test
@@ -187,34 +235,34 @@ class VaultTest : TestBase() {
   }
 
   @Test
-  fun `createDataKey translates 401 to UnauthorizedException`() {
-    stubResponse("POST", "/vault/v1/keys/data-key", 401)
+  fun `listKeys translates 401 to UnauthorizedException`() {
+    stubResponse("GET", "/vault/v1/keys", 401)
     assertThrows(UnauthorizedException::class.java) {
-      api().createDataKey(emptyMap<String, String>())
+      api().listKeys()
     }
   }
 
   @Test
-  fun `createDataKey translates 404 to NotFoundException`() {
-    stubResponse("POST", "/vault/v1/keys/data-key", 404)
+  fun `listKeys translates 404 to NotFoundException`() {
+    stubResponse("GET", "/vault/v1/keys", 404)
     assertThrows(NotFoundException::class.java) {
-      api().createDataKey(emptyMap<String, String>())
+      api().listKeys()
     }
   }
 
   @Test
-  fun `createDataKey translates 429 to RateLimitException`() {
-    stubResponse("POST", "/vault/v1/keys/data-key", 429)
+  fun `listKeys translates 429 to RateLimitException`() {
+    stubResponse("GET", "/vault/v1/keys", 429)
     assertThrows(RateLimitException::class.java) {
-      api().createDataKey(emptyMap<String, String>())
+      api().listKeys()
     }
   }
 
   @Test
-  fun `createDataKey translates 500 to GenericServerException`() {
-    stubResponse("POST", "/vault/v1/keys/data-key", 500)
+  fun `listKeys translates 500 to GenericServerException`() {
+    stubResponse("GET", "/vault/v1/keys", 500)
     assertThrows(GenericServerException::class.java) {
-      api().createDataKey(emptyMap<String, String>())
+      api().listKeys()
     }
   }
 

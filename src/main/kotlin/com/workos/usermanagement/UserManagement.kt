@@ -4,12 +4,15 @@ package com.workos.usermanagement
 
 import com.fasterxml.jackson.core.type.TypeReference
 import com.workos.WorkOS
+import com.workos.clientSecret
 import com.workos.common.http.Page
+import com.workos.common.http.PatchField
 import com.workos.common.http.RequestConfig
 import com.workos.common.http.RequestOptions
 import com.workos.common.http.addIfNotNull
 import com.workos.common.http.bodyOf
 import com.workos.common.http.encodePathSegment
+import com.workos.common.http.patchBodyOf
 import com.workos.models.AuthenticateResponse
 import com.workos.models.AuthkitOAuthResource
 import com.workos.models.AuthorizedConnectApplicationListData
@@ -19,8 +22,9 @@ import com.workos.models.EmailChange
 import com.workos.models.EmailChangeConfirmation
 import com.workos.models.EmailVerification
 import com.workos.models.Invitation
-import com.workos.models.JWTTemplateResponse
 import com.workos.models.JwksResponse
+import com.workos.models.JwtTemplateResponse
+import com.workos.models.LogoutUri
 import com.workos.models.MagicAuth
 import com.workos.models.MagicAuthSendMagicAuthCodeAndReturnResponse
 import com.workos.models.PasswordReset
@@ -91,6 +95,7 @@ class UserManagement(
   internal val workos: WorkOS
 ) {
   private fun authenticate(
+    caller: String,
     grantType: String,
     requestOptions: RequestOptions?,
     vararg entries: Pair<String, Any?>
@@ -100,7 +105,7 @@ class UserManagement(
         *entries,
         "grant_type" to grantType,
         "client_id" to workos.clientId,
-        "client_secret" to workos.apiKey
+        "client_secret" to workos.clientSecret(caller)
       )
     val config =
       RequestConfig(
@@ -180,6 +185,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithPassword",
       grantType = "password",
       requestOptions = requestOptions,
       "email" to email,
@@ -251,6 +257,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithCode",
       grantType = "authorization_code",
       requestOptions = requestOptions,
       "code" to code,
@@ -306,6 +313,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithRefreshToken",
       grantType = "refresh_token",
       requestOptions = requestOptions,
       "refresh_token" to refreshToken,
@@ -361,6 +369,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithMagicAuth",
       grantType = "urn:workos:oauth:grant-type:magic-auth:code",
       requestOptions = requestOptions,
       "code" to code,
@@ -416,6 +425,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithEmailVerification",
       grantType = "urn:workos:oauth:grant-type:email-verification:code",
       requestOptions = requestOptions,
       "code" to code,
@@ -469,6 +479,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithTotp",
       grantType = "urn:workos:oauth:grant-type:mfa-totp",
       requestOptions = requestOptions,
       "code" to code,
@@ -522,6 +533,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithOrganizationSelection",
       grantType = "urn:workos:oauth:grant-type:organization-selection",
       requestOptions = requestOptions,
       "pending_authentication_token" to pendingAuthenticationToken,
@@ -632,6 +644,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithRadarEmailChallenge",
       grantType = "urn:workos:oauth:grant-type:radar-email-challenge:code",
       requestOptions = requestOptions,
       "code" to code,
@@ -697,6 +710,7 @@ class UserManagement(
     requestOptions: RequestOptions? = null
   ): AuthenticateResponse =
     authenticate(
+      caller = "authenticateWithRadarSmsChallenge",
       grantType = "urn:workos:oauth:grant-type:radar-sms-challenge:code",
       requestOptions = requestOptions,
       "code" to code,
@@ -2476,31 +2490,31 @@ class UserManagement(
    *
    * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
    *
-   * @return the JWTTemplateResponse
+   * @return the JwtTemplateResponse
    */
   @JvmOverloads
-  fun listJWTTemplate(requestOptions: RequestOptions? = null): JWTTemplateResponse {
+  fun listJwtTemplate(requestOptions: RequestOptions? = null): JwtTemplateResponse {
     val config =
       RequestConfig(
         method = "GET",
         path = "/user_management/jwt_template",
         requestOptions = requestOptions
       )
-    return workos.baseClient.request(config, JWTTemplateResponse::class.java)
+    return workos.baseClient.request(config, JwtTemplateResponse::class.java)
   }
 
   /**
-   * Coroutine-aware variant of [listJWTTemplate]. Use this from
+   * Coroutine-aware variant of [listJwtTemplate]. Use this from
    * a `suspend` function or coroutine scope.
    *
-   * Delegates to the blocking [listJWTTemplate] under
+   * Delegates to the blocking [listJwtTemplate] under
    * `withContext(Dispatchers.IO)`, so this is safe to call from any
    * coroutine dispatcher (including `Dispatchers.Main`).
    */
-  @JvmName("listJWTTemplateSuspend")
-  suspend fun listJWTTemplateSuspend(requestOptions: RequestOptions? = null): JWTTemplateResponse =
+  @JvmName("listJwtTemplateSuspend")
+  suspend fun listJwtTemplateSuspend(requestOptions: RequestOptions? = null): JwtTemplateResponse =
     withContext(Dispatchers.IO) {
-      listJWTTemplate(requestOptions)
+      listJwtTemplate(requestOptions)
     }
 
   /**
@@ -2511,13 +2525,13 @@ class UserManagement(
    * @param content The JWT template content as a Liquid template string.
    * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
    *
-   * @return the JWTTemplateResponse
+   * @return the JwtTemplateResponse
    */
   @JvmOverloads
-  fun updateJWTTemplate(
+  fun updateJwtTemplate(
     content: String,
     requestOptions: RequestOptions? = null
-  ): JWTTemplateResponse {
+  ): JwtTemplateResponse {
     val body =
       bodyOf(
         "content" to content
@@ -2529,25 +2543,164 @@ class UserManagement(
         body = body,
         requestOptions = requestOptions
       )
-    return workos.baseClient.request(config, JWTTemplateResponse::class.java)
+    return workos.baseClient.request(config, JwtTemplateResponse::class.java)
   }
 
   /**
-   * Coroutine-aware variant of [updateJWTTemplate]. Use this from
+   * Coroutine-aware variant of [updateJwtTemplate]. Use this from
    * a `suspend` function or coroutine scope.
    *
-   * Delegates to the blocking [updateJWTTemplate] under
+   * Delegates to the blocking [updateJwtTemplate] under
    * `withContext(Dispatchers.IO)`, so this is safe to call from any
    * coroutine dispatcher (including `Dispatchers.Main`).
    */
-  @JvmName("updateJWTTemplateSuspend")
-  suspend fun updateJWTTemplateSuspend(
+  @JvmName("updateJwtTemplateSuspend")
+  suspend fun updateJwtTemplateSuspend(
     content: String,
     requestOptions: RequestOptions? = null
-  ): JWTTemplateResponse =
+  ): JwtTemplateResponse =
     withContext(Dispatchers.IO) {
-      updateJWTTemplate(content, requestOptions)
+      updateJwtTemplate(content, requestOptions)
     }
+
+  /**
+   * List logout URIs
+   *
+   * Lists the logout URIs of the API key's application.
+   *
+   * @param before An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `before="obj_123"` to fetch a new batch of objects before `"obj_123"`.
+   * @param after An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `after="obj_123"` to fetch a new batch of objects after `"obj_123"`.
+   * @param limit Upper limit on the number of objects to return, between `1` and `100`.
+   * @param order the order to return records in. See [PaginationOrder].
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return a [com.workos.common.http.Page] of results
+   */
+  @JvmOverloads
+  fun listLogoutUris(
+    before: String? = null,
+    after: String? = null,
+    limit: Int? = null,
+    order: PaginationOrder? = null,
+    requestOptions: RequestOptions? = null
+  ): Page<LogoutUri> {
+    val itemType = object : TypeReference<LogoutUri>() {}
+    return workos.baseClient.requestPage(
+      method = "GET",
+      path = "/user_management/logout_uris",
+      itemType = itemType,
+      requestOptions = requestOptions,
+      before = before,
+      after = after
+    ) {
+      limit?.let { add("limit" to it.toString()) }
+      order?.let { add("order" to it.value) }
+    }
+  }
+
+  /**
+   * Coroutine-aware variant of [listLogoutUris]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [listLogoutUris] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("listLogoutUrisSuspend")
+  suspend fun listLogoutUrisSuspend(
+    before: String? = null,
+    after: String? = null,
+    limit: Int? = null,
+    order: PaginationOrder? = null,
+    requestOptions: RequestOptions? = null
+  ): Page<LogoutUri> =
+    withContext(Dispatchers.IO) {
+      listLogoutUris(before, after, limit, order, requestOptions)
+    }
+
+  /**
+   * Create a logout URI
+   *
+   * Creates a new logout URI for the API key's application. The first logout URI of an application becomes its default.
+   *
+   * @param uri The logout URI to create.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the LogoutUri
+   */
+  @JvmOverloads
+  fun createLogoutUris(
+    uri: String,
+    requestOptions: RequestOptions? = null
+  ): LogoutUri {
+    val body =
+      bodyOf(
+        "uri" to uri
+      )
+    val config =
+      RequestConfig(
+        method = "POST",
+        path = "/user_management/logout_uris",
+        body = body,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, LogoutUri::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [createLogoutUris]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [createLogoutUris] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("createLogoutUrisSuspend")
+  suspend fun createLogoutUrisSuspend(
+    uri: String,
+    requestOptions: RequestOptions? = null
+  ): LogoutUri =
+    withContext(Dispatchers.IO) {
+      createLogoutUris(uri, requestOptions)
+    }
+
+  /**
+   * Delete a logout URI
+   *
+   * Deletes a logout URI from the API key's application. If it was the default, the application's oldest remaining logout URI becomes the default.
+   *
+   * @param id The ID of the logout URI to delete.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   */
+  @JvmOverloads
+  fun deleteLogoutUris(
+    id: String,
+    requestOptions: RequestOptions? = null
+  ) {
+    val config =
+      RequestConfig(
+        method = "DELETE",
+        path = "/user_management/logout_uris/${encodePathSegment(id)}",
+        requestOptions = requestOptions
+      )
+    workos.baseClient.requestVoid(config)
+  }
+
+  /**
+   * Coroutine-aware variant of [deleteLogoutUris]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [deleteLogoutUris] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("deleteLogoutUrisSuspend")
+  suspend fun deleteLogoutUrisSuspend(
+    id: String,
+    requestOptions: RequestOptions? = null
+  ) = withContext(Dispatchers.IO) {
+    deleteLogoutUris(id, requestOptions)
+  }
 
   /**
    * Create a Magic Auth code
@@ -2759,6 +2912,96 @@ class UserManagement(
   ): RedirectUri =
     withContext(Dispatchers.IO) {
       createRedirectUri(uri, requestOptions)
+    }
+
+  /**
+   * Get a redirect URI
+   *
+   * Gets a redirect URI of an application.
+   *
+   * @param id The ID of the redirect URI.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the RedirectUri
+   */
+  @JvmOverloads
+  fun getRedirectUris(
+    id: String,
+    requestOptions: RequestOptions? = null
+  ): RedirectUri {
+    val config =
+      RequestConfig(
+        method = "GET",
+        path = "/user_management/redirect_uris/${encodePathSegment(id)}",
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, RedirectUri::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [getRedirectUris]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [getRedirectUris] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("getRedirectUrisSuspend")
+  suspend fun getRedirectUrisSuspend(
+    id: String,
+    requestOptions: RequestOptions? = null
+  ): RedirectUri =
+    withContext(Dispatchers.IO) {
+      getRedirectUris(id, requestOptions)
+    }
+
+  /**
+   * Update a redirect URI
+   *
+   * Updates a redirect URI. Setting `default` to `true` makes it the application's default redirect URI in place of the previous one. An application always has one default, so `default` cannot be set to `false` on the current default; set another redirect URI as the default instead.
+   *
+   * @param id The ID of the redirect URI to update.
+   * @param default Whether this is the application's default redirect URI. Setting it to `true` replaces the previous default.
+   * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the RedirectUri
+   */
+  @JvmOverloads
+  fun updateRedirectUris(
+    id: String,
+    default: PatchField<Boolean> = PatchField.Absent,
+    requestOptions: RequestOptions? = null
+  ): RedirectUri {
+    val body =
+      patchBodyOf(
+        "default" to default
+      )
+    val config =
+      RequestConfig(
+        method = "PATCH",
+        path = "/user_management/redirect_uris/${encodePathSegment(id)}",
+        body = body,
+        requestOptions = requestOptions
+      )
+    return workos.baseClient.request(config, RedirectUri::class.java)
+  }
+
+  /**
+   * Coroutine-aware variant of [updateRedirectUris]. Use this from
+   * a `suspend` function or coroutine scope.
+   *
+   * Delegates to the blocking [updateRedirectUris] under
+   * `withContext(Dispatchers.IO)`, so this is safe to call from any
+   * coroutine dispatcher (including `Dispatchers.Main`).
+   */
+  @JvmName("updateRedirectUrisSuspend")
+  suspend fun updateRedirectUrisSuspend(
+    id: String,
+    default: PatchField<Boolean> = PatchField.Absent,
+    requestOptions: RequestOptions? = null
+  ): RedirectUri =
+    withContext(Dispatchers.IO) {
+      updateRedirectUris(id, default, requestOptions)
     }
 
   /**

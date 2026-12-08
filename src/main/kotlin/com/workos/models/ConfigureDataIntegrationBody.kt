@@ -14,11 +14,11 @@ data class ConfigureDataIntegrationBody(
   @JsonProperty("scopes")
   val scopes: List<String>? = null,
 
-  /** The OAuth client ID of the organization's own application. Must be provided together with `client_secret`, and only for providers whose credentials are supplied by the organization. */
+  /** The OAuth client ID of the organization's own application. Providing it replaces the stored credentials. Omit both fields to preserve them. Only accepted for providers whose credentials are supplied by the organization. */
   @JsonProperty("client_id")
   val clientId: String? = null,
 
-  /** The OAuth client secret of the organization's own application. Must be provided together with `client_id`. */
+  /** The OAuth client secret of the organization's own application. Requires `client_id`. Omit it for eligible public OAuth clients. */
   @JsonProperty("client_secret")
   val clientSecret: String? = null,
 

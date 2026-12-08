@@ -13,5 +13,5 @@ enum class RadarDetectionBruteForceAttackDetailsMatchedOn(
   @JsonEnumDefaultValue
   Unknown("unknown"),
   DeviceFingerprintAndEmail("device_fingerprint_and_email"),
-  IpAndEmail("ip_and_email")
+  IPAndEmail("ip_and_email")
 }

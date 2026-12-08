@@ -2,11 +2,5 @@
 
 package com.workos.models
 
-import com.fasterxml.jackson.annotation.JsonProperty
-
-/** AuditLogEventCreateResponse model. */
-data class AuditLogEventCreateResponse(
-  /** Whether the Audit Log event was created successfully. */
-  @JsonProperty("success")
-  val success: Boolean
-)
+/** Alias for [UpdateVaultKeyResponse]. */
+typealias AuditLogEventCreateResponse = UpdateVaultKeyResponse

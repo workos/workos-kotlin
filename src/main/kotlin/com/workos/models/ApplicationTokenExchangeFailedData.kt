@@ -14,11 +14,19 @@ data class ApplicationTokenExchangeFailedData(
   @JsonProperty("client_id")
   val clientId: String,
 
-  /** The issuer the presented token claims. It is not verified, and is `null` when the token could not be read. */
+  /** The issuer the presented token claims. It is verified only when `signature_verified` is `true`, and is `null` when the token could not be read. */
   @JsonProperty("issuer")
   val issuer: String?,
 
   /** Why the token exchange failed. */
   @JsonProperty("error")
-  val error: ApplicationTokenExchangeFailedDataError
+  val error: ApplicationTokenExchangeFailedDataError,
+
+  /** The domain of the email address the presented token names. WorkOS has not verified the domain, and it is `null` when the token could not be read or names no email address. */
+  @JsonProperty("unverified_email_domain")
+  val unverifiedEmailDomain: String? = null,
+
+  /** Whether the signature of the presented token was verified before the exchange failed. */
+  @JsonProperty("signature_verified")
+  val signatureVerified: Boolean? = null
 )

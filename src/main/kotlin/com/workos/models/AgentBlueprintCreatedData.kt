@@ -3,6 +3,8 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.workos.types.AgentBlueprintCreatedDataAllowedAuthMethods
+import com.workos.types.AgentBlueprintCreatedDataPermissionsEnforcement
 
 /** The event payload. */
 data class AgentBlueprintCreatedData(
@@ -46,6 +48,14 @@ data class AgentBlueprintCreatedData(
   /** Distinguishes the agent blueprint object. */
   @JsonProperty("object")
   val objectType: String = "agent_blueprint",
+
+  /** How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. Absent from events emitted before this field was added. */
+  @JsonProperty("permissions_enforcement")
+  val permissionsEnforcement: AgentBlueprintCreatedDataPermissionsEnforcement? = null,
+
+  /** Authorization methods that may mint grants or sessions for this blueprint: `api_key`, `mcp`, `ema`, and/or `agent_registration`. Absent from events emitted before this field was added. */
+  @JsonProperty("allowed_auth_methods")
+  val allowedAuthMethods: List<AgentBlueprintCreatedDataAllowedAuthMethods>? = null,
 
   /** Permissions forming the ceiling on what sessions minted from this blueprint may do, with the instance types that receive each one. Absent from events emitted before this field was added. */
   @JsonProperty("scoped_permissions")

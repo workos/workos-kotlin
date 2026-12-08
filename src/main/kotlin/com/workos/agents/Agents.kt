@@ -28,8 +28,10 @@ import com.workos.models.AgentToken
 import com.workos.models.AgentTokenValidation
 import com.workos.models.ClaimViewResponse
 import com.workos.types.AgentAdminValidateCredentialRequestType
+import com.workos.types.AgentBlueprintAllowedAuthMethods
 import com.workos.types.AgentBlueprintsTokenMintTokenRequestType
 import com.workos.types.PaginationOrder
+import com.workos.types.ProtectedResourcePermissionKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -103,6 +105,8 @@ class Agents(
    *
    * @param name Human-readable name of the agent blueprint.
    * @param description Human-readable description of the agent blueprint.
+   * @param permissionsEnforcement How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. Defaults to `rbac`. `static` is only available to teams in the protected resources beta.
+   * @param allowedAuthMethods Authorization methods that may mint grants or sessions for this blueprint, within what the environment allows: `api_key`, `mcp`, `ema`, and `agent_registration`. Defaults to `api_key`, `mcp` and `ema`. An empty list allows none.
    * @param permissions Permissions forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment and may appear once.
    * @param invocableBy Who may mint sessions from this blueprint.
    * @param invocableAs How sessions may be minted from this blueprint.
@@ -119,12 +123,16 @@ class Agents(
     invocableBy: AgentBlueprintsCreateRequestInvocableBy? = null,
     sessionSettings: AgentBlueprintsCreateRequestSessionSetting? = null,
     requestOptions: RequestOptions? = null,
+    permissionsEnforcement: ProtectedResourcePermissionKind? = null,
+    allowedAuthMethods: List<AgentBlueprintAllowedAuthMethods>? = null,
     invocableAs: AgentBlueprintsCreateRequestInvocableAs? = null
   ): AgentBlueprint {
     val body =
       bodyOf(
         "name" to name,
         "description" to description,
+        "permissions_enforcement" to permissionsEnforcement,
+        "allowed_auth_methods" to allowedAuthMethods,
         "permissions" to permissions,
         "invocable_by" to invocableBy,
         "invocable_as" to invocableAs,
@@ -156,10 +164,22 @@ class Agents(
     invocableBy: AgentBlueprintsCreateRequestInvocableBy? = null,
     sessionSettings: AgentBlueprintsCreateRequestSessionSetting? = null,
     requestOptions: RequestOptions? = null,
+    permissionsEnforcement: ProtectedResourcePermissionKind? = null,
+    allowedAuthMethods: List<AgentBlueprintAllowedAuthMethods>? = null,
     invocableAs: AgentBlueprintsCreateRequestInvocableAs? = null
   ): AgentBlueprint =
     withContext(Dispatchers.IO) {
-      createBlueprint(name, description, permissions, invocableBy, sessionSettings, requestOptions, invocableAs)
+      createBlueprint(
+        name,
+        description,
+        permissions,
+        invocableBy,
+        sessionSettings,
+        requestOptions,
+        permissionsEnforcement,
+        allowedAuthMethods,
+        invocableAs
+      )
     }
 
   /**
@@ -211,6 +231,9 @@ class Agents(
    * @param agentBlueprintId The unique ID of the agent blueprint.
    * @param name Human-readable name of the agent blueprint.
    * @param description Human-readable description of the agent blueprint. Pass `null` to clear it.
+   * @param permissionsEnforcement How delegated access token permissions are derived: `rbac` keeps only the permissions the user's current roles still hold, `static` keeps every delegated permission regardless of the user's roles. `static` is only available to teams in the protected resources beta.
+   * @param allowedAuthMethods Authorization methods that may mint grants or sessions for this blueprint. Removing a method refuses new grants and sessions through it at once; grants already issued through it stay live unless `revoke_existing_grants` is `true`.
+   * @param revokeExistingGrants When `true`, revokes the live grants of this blueprint's agents that were issued through an authorization method the blueprint no longer allows after this update. Defaults to `false`.
    * @param permissions Permissions forming the ceiling on what sessions minted from this blueprint may do. Each slug must exist in the environment and may appear once.
    * @param invocableBy Who may mint sessions from this blueprint. Omitted lists are left unchanged.
    * @param invocableAs How sessions may be minted from this blueprint. Omitted lists are left unchanged.
@@ -228,12 +251,18 @@ class Agents(
     invocableBy: PatchField<AgentBlueprintsUpdateRequestInvocableBy> = PatchField.Absent,
     sessionSettings: PatchField<AgentBlueprintsUpdateRequestSessionSetting> = PatchField.Absent,
     requestOptions: RequestOptions? = null,
+    permissionsEnforcement: PatchField<ProtectedResourcePermissionKind> = PatchField.Absent,
+    allowedAuthMethods: PatchField<List<AgentBlueprintAllowedAuthMethods>> = PatchField.Absent,
+    revokeExistingGrants: PatchField<Boolean> = PatchField.Absent,
     invocableAs: PatchField<AgentBlueprintsUpdateRequestInvocableAs> = PatchField.Absent
   ): AgentBlueprint {
     val body =
       patchBodyOf(
         "name" to name,
         "description" to description,
+        "permissions_enforcement" to permissionsEnforcement,
+        "allowed_auth_methods" to allowedAuthMethods,
+        "revoke_existing_grants" to revokeExistingGrants,
         "permissions" to permissions,
         "invocable_by" to invocableBy,
         "invocable_as" to invocableAs,
@@ -266,10 +295,25 @@ class Agents(
     invocableBy: PatchField<AgentBlueprintsUpdateRequestInvocableBy> = PatchField.Absent,
     sessionSettings: PatchField<AgentBlueprintsUpdateRequestSessionSetting> = PatchField.Absent,
     requestOptions: RequestOptions? = null,
+    permissionsEnforcement: PatchField<ProtectedResourcePermissionKind> = PatchField.Absent,
+    allowedAuthMethods: PatchField<List<AgentBlueprintAllowedAuthMethods>> = PatchField.Absent,
+    revokeExistingGrants: PatchField<Boolean> = PatchField.Absent,
     invocableAs: PatchField<AgentBlueprintsUpdateRequestInvocableAs> = PatchField.Absent
   ): AgentBlueprint =
     withContext(Dispatchers.IO) {
-      updateBlueprint(agentBlueprintId, name, description, permissions, invocableBy, sessionSettings, requestOptions, invocableAs)
+      updateBlueprint(
+        agentBlueprintId,
+        name,
+        description,
+        permissions,
+        invocableBy,
+        sessionSettings,
+        requestOptions,
+        permissionsEnforcement,
+        allowedAuthMethods,
+        revokeExistingGrants,
+        invocableAs
+      )
     }
 
   /**

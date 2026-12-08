@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.workos.types.RadarDetectionBotDetectionDetailsBrowserSignals
 import com.workos.types.RadarDetectionBotDetectionDetailsDecidedBy
 import com.workos.types.RadarDetectionBotDetectionDetailsEmailPattern
-import com.workos.types.RadarDetectionBotDetectionDetailsIpRisk
+import com.workos.types.RadarDetectionBotDetectionDetailsIPRisk
 
 /** RadarDetectionBotDetectionDetails model. */
 data class RadarDetectionBotDetectionDetails(
@@ -20,7 +20,7 @@ data class RadarDetectionBotDetectionDetails(
 
   /** Why the IP address is risky. */
   @JsonProperty("ip_risk")
-  val ipRisk: List<RadarDetectionBotDetectionDetailsIpRisk>? = null,
+  val ipRisk: List<RadarDetectionBotDetectionDetailsIPRisk>? = null,
 
   /** Why the email address looks suspicious. */
   @JsonProperty("email_pattern")
@@ -32,7 +32,7 @@ data class RadarDetectionBotDetectionDetails(
 
   /** Recent sign-ups from this IP address. */
   @JsonProperty("ip_sign_ups")
-  val ipSignUps: RadarDetectionIpSignUps? = null,
+  val ipSignUps: RadarDetectionIPSignUps? = null,
 
   /** Recent sign-ups from this email domain. */
   @JsonProperty("domain_sign_ups")

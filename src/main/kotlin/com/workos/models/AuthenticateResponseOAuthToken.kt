@@ -2,5 +2,5 @@
 
 package com.workos.models
 
-/** Alias for [SSOTokenResponseOAuthToken]. */
-typealias AuthenticateResponseOAuthToken = SSOTokenResponseOAuthToken
+/** Alias for [SsoTokenResponseOAuthToken]. */
+typealias AuthenticateResponseOAuthToken = SsoTokenResponseOAuthToken
