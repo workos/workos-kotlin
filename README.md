@@ -191,8 +191,15 @@ authenticator, TLS, DNS, connection pool, and connect, read and write
 timeouts. It does not run the client's interceptors, event listener or
 authenticator, does not use its cookie jar, cache or call timeout (each
 attempt has its own 10-second limit, and the whole exchange has 30 seconds),
-and never follows a redirect. The
-platform providers make their own HTTP calls and do not use this client.
+and never follows a redirect. The platform providers make their own HTTP
+calls and do not use this client.
+
+The call timeout of the client includes the wait for a token exchange. A
+client built without an `httpClient` gives each call 60 seconds: 30 for the
+exchange, when the call must wait for one, and the 30 that a request gets on
+any client. If you pass an `httpClient` with a call timeout of 30 seconds or
+less, a call can end with a timeout before an exchange that stalls reports
+its own error.
 
 ### Providers
 

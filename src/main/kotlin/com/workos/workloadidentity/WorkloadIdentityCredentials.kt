@@ -43,8 +43,12 @@ private val REFRESH_THRESHOLD_NANOS = TimeUnit.SECONDS.toNanos(60)
 
 private const val REFRESH_FRACTION = 0.2
 
-/** Deadline for one whole exchange: every attempt, provider call and backoff wait. */
-private const val EXCHANGE_DEADLINE_MILLIS = 30_000L
+/**
+ * Deadline for one whole exchange: every attempt, provider call and backoff
+ * wait. [WorkloadIdentity.client] adds it to the call timeout of its default
+ * client, so that a call can wait for a whole exchange.
+ */
+internal const val EXCHANGE_DEADLINE_MILLIS = 30_000L
 
 /**
  * Limit for one request to the token endpoint, so that an attempt that stalls
@@ -52,12 +56,6 @@ private const val EXCHANGE_DEADLINE_MILLIS = 30_000L
  * same limit for their own requests.
  */
 private const val EXCHANGE_ATTEMPT_TIMEOUT_MILLIS = 10_000L
-
-/**
- * How near a caller's own limit must be to the deadline of the exchange for
- * the caller to wait for the deadline instead. See [waitMillis].
- */
-private const val DEADLINE_TIE_MILLIS = 1_000L
 
 /** What replaces the identity token in an error text that the token endpoint sent back. */
 private const val REDACTED = "[redacted]"
@@ -241,7 +239,7 @@ class WorkloadIdentityCredentials internal constructor(
   private var lifetimeNanos = 0L
   private var expiresAtNanos = 0L
   private var generation = 0L
-  private var inflight: InFlightExchange? = null
+  private var inflight: CompletableFuture<CachedToken>? = null
 
   override fun resolve(timeoutMillis: Long?): CredentialSnapshot {
     val current = currentToken(timeoutMillis)
@@ -268,32 +266,32 @@ class WorkloadIdentityCredentials internal constructor(
   }
 
   private fun currentToken(timeoutMillis: Long?): CachedToken {
-    val exchange: InFlightExchange
+    val call: CompletableFuture<CachedToken>
     synchronized(lock) {
       val cached = token
       if (cached != null && expiresAtNanos - nanoTime() >= refreshThresholdNanos(lifetimeNanos)) {
         return CachedToken(cached, generation)
       }
-      exchange = inflight ?: startExchange()
+      call = inflight ?: startExchange()
     }
-    return await(exchange, timeoutMillis)
+    return await(call, timeoutMillis)
   }
 
   /**
    * Wait for the shared exchange on the caller's own terms. A caller that
-   * times out or is interrupted stops waiting and leaves [exchange]
-   * untouched, so the exchange keeps running for everyone else.
+   * times out or is interrupted stops waiting and leaves [call] untouched,
+   * so the exchange keeps running for everyone else.
+   *
+   * The caller's limit is never made longer, also when it ends a moment
+   * before the deadline of the exchange. Such a caller gets its own timeout
+   * and not the error of the exchange.
    */
   private fun await(
-    exchange: InFlightExchange,
+    call: CompletableFuture<CachedToken>,
     timeoutMillis: Long?
   ): CachedToken =
     try {
-      if (timeoutMillis == null) {
-        exchange.call.get()
-      } else {
-        exchange.call.get(waitMillis(exchange, timeoutMillis), TimeUnit.MILLISECONDS)
-      }
+      if (timeoutMillis == null) call.get() else call.get(timeoutMillis, TimeUnit.MILLISECONDS)
     } catch (e: ExecutionException) {
       throw e.cause ?: e
     }
@@ -304,20 +302,16 @@ class WorkloadIdentityCredentials internal constructor(
    * The exchange runs on its own daemon thread under its own deadline. It is
    * not tied to the caller that happened to start it.
    */
-  private fun startExchange(): InFlightExchange {
-    val started =
-      InFlightExchange(
-        call = CompletableFuture(),
-        deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(exchangeDeadlineMillis)
-      )
-    inflight = started
+  private fun startExchange(): CompletableFuture<CachedToken> {
+    val call = CompletableFuture<CachedToken>()
+    inflight = call
 
     val work = CompletableFuture<TokenResponse>()
     val worker =
       Thread(
         {
           try {
-            work.complete(exchange(started.deadlineNanos))
+            work.complete(exchange())
           } catch (e: Throwable) {
             work.completeExceptionally(e)
           }
@@ -330,7 +324,7 @@ class WorkloadIdentityCredentials internal constructor(
       .orTimeout(exchangeDeadlineMillis, TimeUnit.MILLISECONDS)
       .whenComplete { response, error ->
         if (error is TimeoutException) worker.interrupt()
-        settle(started, response, error)
+        settle(call, response, error)
       }
 
     try {
@@ -338,7 +332,7 @@ class WorkloadIdentityCredentials internal constructor(
     } catch (e: Throwable) {
       work.completeExceptionally(e)
     }
-    return started
+    return call
   }
 
   /**
@@ -348,15 +342,15 @@ class WorkloadIdentityCredentials internal constructor(
    * once starts a new exchange instead of joining the finished one.
    */
   private fun settle(
-    exchange: InFlightExchange,
+    call: CompletableFuture<CachedToken>,
     response: TokenResponse?,
     error: Throwable?
   ) {
     if (response == null) {
       synchronized(lock) {
-        if (inflight === exchange) inflight = null
+        if (inflight === call) inflight = null
       }
-      exchange.call.completeExceptionally(asWorkloadIdentityException(error))
+      call.completeExceptionally(asWorkloadIdentityException(error))
       return
     }
     val stored: CachedToken
@@ -366,9 +360,9 @@ class WorkloadIdentityCredentials internal constructor(
       expiresAtNanos = nanoTime() + response.lifetimeNanos
       generation += 1
       stored = CachedToken(response.accessToken, generation)
-      if (inflight === exchange) inflight = null
+      if (inflight === call) inflight = null
     }
-    exchange.call.complete(stored)
+    call.complete(stored)
   }
 
   private fun asWorkloadIdentityException(error: Throwable?): WorkloadIdentityException =
@@ -393,7 +387,8 @@ class WorkloadIdentityCredentials internal constructor(
    * response within its own limit is a transport failure. Every attempt calls
    * the provider again and rebuilds the form.
    */
-  private fun exchange(deadlineNanos: Long): TokenResponse {
+  private fun exchange(): TokenResponse {
+    val deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(exchangeDeadlineMillis)
     var attempt = 0
     while (true) {
       val retry =
@@ -649,40 +644,6 @@ private class CachedToken(
   val token: String,
   val generation: Long
 )
-
-/** The exchange in flight: what its waiters wait on, and when its deadline passes on the JVM's own clock. */
-private class InFlightExchange(
-  val call: CompletableFuture<CachedToken>,
-  val deadlineNanos: Long
-)
-
-/**
- * How long a caller that has [timeoutMillis] left waits for [exchange].
- *
- * That is the caller's own limit, with one exception: a limit that ends at
- * about the same time as the deadline of the exchange. A request and the
- * exchange that it starts both get 30 seconds by default, and the clock of
- * the request starts first. Without the exception, the caller can stop a
- * moment before the exchange fails. It then reports a plain timeout, which
- * says nothing about the exchange and which the API client retries as a
- * transport failure. With the exception, the caller waits until the exchange
- * settles and gets the error of the exchange itself.
- *
- * The exception applies to a limit that ends less than
- * [DEADLINE_TIE_MILLIS] before the deadline, or after it. The exchange
- * settles at its deadline, so such a caller waits longer than its own limit
- * by [DEADLINE_TIE_MILLIS] at most. If the exchange has not settled by then,
- * the caller waits for the same time again and then stops with its own
- * timeout. A limit that ends earlier is not changed.
- */
-private fun waitMillis(
-  exchange: InFlightExchange,
-  timeoutMillis: Long
-): Long {
-  val untilDeadlineMillis = TimeUnit.NANOSECONDS.toMillis(exchange.deadlineNanos - System.nanoTime())
-  val tied = timeoutMillis >= untilDeadlineMillis - DEADLINE_TIE_MILLIS
-  return if (tied) maxOf(timeoutMillis, untilDeadlineMillis + DEADLINE_TIE_MILLIS) else timeoutMillis
-}
 
 /** A successful token response, reduced to what the cache keeps. */
 private class TokenResponse(

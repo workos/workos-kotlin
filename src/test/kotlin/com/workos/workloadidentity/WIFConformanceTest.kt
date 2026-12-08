@@ -64,6 +64,7 @@ import java.security.KeyStore
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -139,13 +140,12 @@ class WIFConformanceTest {
 
   private fun client(
     credentials: Credentials,
-    retryConfig: RetryConfig = RetryConfig.DISABLED,
-    callTimeoutMillis: Long = 10_000
+    retryConfig: RetryConfig = RetryConfig.DISABLED
   ): WorkOS =
     WorkloadIdentity.client(
       credentials = credentials,
       apiBaseUrl = apiBaseUrl(),
-      httpClient = OkHttpClient.Builder().callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS).build(),
+      httpClient = OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build(),
       retryConfig = retryConfig
     )
 
@@ -1622,7 +1622,21 @@ class WIFConformanceTest {
   }
 
   @Test
-  fun `a caller whose own limit ends with the deadline of the exchange gets the error of the exchange and not a timeout`() {
+  fun `the default client gives a call the deadline of an exchange and then the time of a request`() {
+    // OkHttp's call timeout includes the wait for a token exchange. With a call timeout equal to the deadline
+    // of an exchange (both were 30 seconds), a caller that starts an exchange stops a moment before the exchange
+    // fails, and gets a timeout in place of the error of the exchange.
+    val requestTimeoutMillis = WorkOS(apiKey = "sk_test_example").httpClient.callTimeoutMillis
+    val workos = WorkloadIdentity.client(credentials())
+
+    assertEquals(30_000, requestTimeoutMillis)
+    assertEquals(30_000 + requestTimeoutMillis, workos.httpClient.callTimeoutMillis)
+    // A client that the caller passes keeps its own call timeout.
+    assertEquals(10_000, client(credentials()).httpClient.callTimeoutMillis)
+  }
+
+  @Test
+  fun `a caller with a short limit stops at its own limit when the exchange is near its deadline`() {
     stubTokens()
     stubApi(apiOk())
     val providerCalls = AtomicInteger()
@@ -1633,43 +1647,32 @@ class WIFConformanceTest {
         Thread.sleep(TimeUnit.SECONDS.toMillis(30))
         "assertion-1"
       }
-    // The request and the exchange get the same time, as they do by default (30 seconds each). The clock of the
-    // request starts first, so the caller's own limit can end a moment before the exchange fails. The API
-    // client retries with its default settings. The next test gives the caller a limit that always ends first.
-    val workos =
-      client(
-        credentials(provider = provider, exchangeDeadlineMillis = 1_500),
-        retryConfig = RetryConfig.DEFAULT,
-        callTimeoutMillis = 1_500
-      )
-
-    val error = assertThrows(WorkloadIdentityException::class.java) { getThings(workos) }
-
-    assertEquals(WorkloadIdentityException.EXCHANGE_FAILED, error.code)
-    assertTrue(error.description.contains("did not finish within 1500 ms"), "unexpected description: ${error.description}")
-    // The error of the exchange is final for the API client. A timeout of the caller is a transport failure,
-    // which the API client retries: each retry would start an exchange and call the provider again.
-    assertEquals(1, providerCalls.get())
-    assertEquals(0, exchangeCount())
-    assertEquals(0, apiAttempts().size)
-  }
-
-  @Test
-  fun `a per-request timeout that ends just before the deadline of the exchange also gets the error of the exchange`() {
-    stubTokens()
-    stubApi(apiOk())
-    val provider =
-      IdentityTokenProvider {
-        Thread.sleep(TimeUnit.SECONDS.toMillis(30))
-        "assertion-1"
+    // The exchange has less than one second in all, so every caller joins it near its deadline.
+    val credentials = credentials(provider = provider, exchangeDeadlineMillis = 800)
+    val outcomeA = AtomicReference<Any>()
+    val callerA =
+      Thread {
+        try {
+          outcomeA.set(credentials.resolve(null))
+        } catch (e: Throwable) {
+          outcomeA.set(e)
+        }
       }
-    val workos = client(credentials(provider = provider, exchangeDeadlineMillis = 1_500))
+    callerA.start()
+    awaitParked(listOf(callerA))
 
-    val error =
-      assertThrows(WorkloadIdentityException::class.java) { getThings(workos, RequestOptions(timeoutMillis = 1_200)) }
+    // B joins the exchange with a limit of 50 ms. It must stop then, not when the exchange does.
+    val startedAt = System.nanoTime()
+    assertThrows(TimeoutException::class.java) { credentials.resolve(50) }
+    val waitedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
 
-    assertEquals(WorkloadIdentityException.EXCHANGE_FAILED, error.code)
-    assertTrue(error.description.contains("did not finish"), "unexpected description: ${error.description}")
+    assertTrue(waitedMillis < 400, "B waited $waitedMillis ms with a limit of 50 ms")
+    // B did not cancel the shared exchange: A waits to its deadline and gets its error.
+    callerA.join(TimeUnit.SECONDS.toMillis(10))
+    val failure = assertInstanceOf(WorkloadIdentityException::class.java, outcomeA.get())
+    assertEquals(WorkloadIdentityException.EXCHANGE_FAILED, failure.code)
+    assertTrue(failure.description.contains("did not finish within 800 ms"), "unexpected description: ${failure.description}")
+    assertEquals(1, providerCalls.get())
   }
 
   @Test

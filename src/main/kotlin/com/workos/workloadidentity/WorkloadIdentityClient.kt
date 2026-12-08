@@ -14,7 +14,23 @@ import java.io.InterruptedIOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-private const val DEFAULT_CALL_TIMEOUT_SECONDS = 30L
+/** The time a request gets on any client: the call timeout of the default client of [WorkOS]. */
+private const val REQUEST_TIMEOUT_MILLIS = 30_000L
+
+/**
+ * Call timeout of the default client. A call on this client can wait for a
+ * token exchange first, and OkHttp's call timeout includes that wait. The
+ * default is therefore the deadline of an exchange and then the time a
+ * request gets on any client.
+ *
+ * With a call timeout equal to the deadline, a caller that starts an exchange
+ * stops a moment before the exchange fails, because the clock of the call
+ * starts first. The caller then gets a timeout, which says nothing about the
+ * exchange and which the API client tries again. With this default, an
+ * exchange that stalls ends at its own deadline, and the caller gets its
+ * error.
+ */
+private const val DEFAULT_CALL_TIMEOUT_MILLIS = EXCHANGE_DEADLINE_MILLIS + REQUEST_TIMEOUT_MILLIS
 
 /**
  * Entry point for clients that authenticate with workload identity instead
@@ -51,7 +67,11 @@ object WorkloadIdentity {
    * @param httpClient the OkHttp client to build on. Its settings and interceptors are kept;
    *   the credentials are added to a copy, so the client passed in is not changed. The token
    *   exchange does not use it: if the token endpoint needs the same proxy or TLS settings,
-   *   also pass the client as the `httpClient` of [WorkloadIdentityCredentials].
+   *   also pass the client as the `httpClient` of [WorkloadIdentityCredentials]. When left out,
+   *   a call gets 60 seconds: 30 for a token exchange, when the call must wait for one, and the
+   *   30 that a request gets on any client. A client passed in keeps its own call timeout, which
+   *   includes the wait for a token exchange. If that timeout is 30 seconds or less, a call can
+   *   end with a timeout before an exchange that stalls reports its own error.
    * @param retryConfig retry policy applied to transient HTTP failures.
    */
   @JvmStatic
@@ -67,7 +87,7 @@ object WorkloadIdentity {
       httpClient
         ?: OkHttpClient
           .Builder()
-          .callTimeout(DEFAULT_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+          .callTimeout(DEFAULT_CALL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
           .build()
     return WorkOS(
       apiKey = "",
@@ -124,10 +144,8 @@ internal class CredentialsInterceptor(
    * so the wait is bounded here. A timeout or an interrupt becomes the I/O
    * failure OkHttp itself raises for them.
    *
-   * The default call timeout and the deadline of a token exchange are both 30
-   * seconds. [WorkloadIdentityCredentials] therefore lets a wait that ends
-   * with the deadline of its exchange run until the exchange settles, so the
-   * caller gets the error of the exchange and not a timeout.
+   * The wait is never longer than what is left of the call's timeout, also
+   * when the exchange is about to reach its own deadline.
    */
   private fun resolve(
     callTimeoutNanos: Long,
