@@ -1110,7 +1110,6 @@
     "src/main/kotlin/com/workos/types/PipeConnectedAccountConnectionRole.kt",
     "src/main/kotlin/com/workos/types/PipeConnectedAccountState.kt",
     "src/main/kotlin/com/workos/types/PipesOwnership.kt",
-    "src/main/kotlin/com/workos/types/PipesProviderOwnership.kt",
     "src/main/kotlin/com/workos/types/ProfileConnectionType.kt",
     "src/main/kotlin/com/workos/types/ProtectedResourceKind.kt",
     "src/main/kotlin/com/workos/types/ProtectedResourcePermissionKind.kt",
@@ -1609,70 +1608,6 @@
       "sdkMethod": "deleteConnection",
       "service": "sso"
     },
-    "GET /data-integrations": {
-      "sdkMethod": "listDataIntegrations",
-      "service": "pipes"
-    },
-    "POST /data-integrations": {
-      "sdkMethod": "createDataIntegration",
-      "service": "pipes"
-    },
-    "POST /data-integrations/finish": {
-      "sdkMethod": "finishConnection",
-      "service": "pipes"
-    },
-    "GET /data-integrations/{slug}": {
-      "sdkMethod": "getDataIntegration",
-      "service": "pipes"
-    },
-    "PUT /data-integrations/{slug}": {
-      "sdkMethod": "updateDataIntegration",
-      "service": "pipes"
-    },
-    "DELETE /data-integrations/{slug}": {
-      "sdkMethod": "deleteDataIntegration",
-      "service": "pipes"
-    },
-    "POST /data-integrations/{slug}/api-key": {
-      "sdkMethod": "createDataIntegrationApiKey",
-      "service": "pipes"
-    },
-    "PUT /data-integrations/{slug}/api-key": {
-      "sdkMethod": "updateDataIntegrationApiKey",
-      "service": "pipes"
-    },
-    "POST /data-integrations/{slug}/authorize": {
-      "sdkMethod": "authorizeDataIntegration",
-      "service": "pipes"
-    },
-    "POST /data-integrations/{slug}/client-credentials": {
-      "sdkMethod": "createDataIntegrationClientCredential",
-      "service": "pipes"
-    },
-    "PUT /data-integrations/{slug}/client-credentials": {
-      "sdkMethod": "updateDataIntegrationClientCredentials",
-      "service": "pipes"
-    },
-    "POST /data-integrations/{slug}/credentials": {
-      "sdkMethod": "createDataIntegrationCredential",
-      "service": "pipes"
-    },
-    "GET /data-integrations/{slug}/organization": {
-      "sdkMethod": "listDataIntegrationOrganization",
-      "service": "pipes"
-    },
-    "PUT /data-integrations/{slug}/organization": {
-      "sdkMethod": "updateDataIntegrationOrganization",
-      "service": "pipes"
-    },
-    "DELETE /data-integrations/{slug}/organization": {
-      "sdkMethod": "deleteDataIntegrationOrganization",
-      "service": "pipes"
-    },
-    "POST /data-integrations/{provider}/token": {
-      "sdkMethod": "getAccessToken",
-      "service": "pipes"
-    },
     "GET /directories": {
       "sdkMethod": "list",
       "service": "directorySync"
@@ -1785,6 +1720,14 @@
       "sdkMethod": "updateAuditLogsRetention",
       "service": "auditLogs"
     },
+    "GET /organizations/{organizationId}/data_integration_configurations": {
+      "sdkMethod": "listDataIntegrationConfigurations",
+      "service": "pipes"
+    },
+    "PUT /organizations/{organizationId}/data_integration_configurations/{slug}": {
+      "sdkMethod": "updateDataIntegrationConfiguration",
+      "service": "pipes"
+    },
     "GET /organizations/{organizationId}/api_keys": {
       "sdkMethod": "listOrganizationApiKeys",
       "service": "apiKeys"
@@ -1792,14 +1735,6 @@
     "POST /organizations/{organizationId}/api_keys": {
       "sdkMethod": "createOrganizationApiKey",
       "service": "apiKeys"
-    },
-    "GET /organizations/{organizationId}/data_integration_configurations": {
-      "sdkMethod": "listOrganizationDataIntegrationConfigurations",
-      "service": "pipes"
-    },
-    "PUT /organizations/{organizationId}/data_integration_configurations/{slug}": {
-      "sdkMethod": "updateOrganizationDataIntegrationConfiguration",
-      "service": "pipes"
     },
     "GET /organizations/{organizationId}/feature-flags": {
       "sdkMethod": "listOrganizationFeatureFlags",
@@ -2470,6 +2405,70 @@
     "GET /audit_logs/exports/{auditLogExportId}": {
       "sdkMethod": "getExport",
       "service": "auditLogs"
+    },
+    "GET /data-integrations": {
+      "sdkMethod": "listDataIntegrations",
+      "service": "pipes"
+    },
+    "POST /data-integrations": {
+      "sdkMethod": "createDataIntegration",
+      "service": "pipes"
+    },
+    "POST /data-integrations/finish": {
+      "sdkMethod": "finishConnection",
+      "service": "pipes"
+    },
+    "GET /data-integrations/{slug}": {
+      "sdkMethod": "getDataIntegration",
+      "service": "pipes"
+    },
+    "PUT /data-integrations/{slug}": {
+      "sdkMethod": "updateDataIntegration",
+      "service": "pipes"
+    },
+    "DELETE /data-integrations/{slug}": {
+      "sdkMethod": "deleteDataIntegration",
+      "service": "pipes"
+    },
+    "POST /data-integrations/{slug}/api-key": {
+      "sdkMethod": "createDataIntegrationApiKey",
+      "service": "pipes"
+    },
+    "PUT /data-integrations/{slug}/api-key": {
+      "sdkMethod": "updateDataIntegrationApiKey",
+      "service": "pipes"
+    },
+    "POST /data-integrations/{slug}/authorize": {
+      "sdkMethod": "authorizeDataIntegration",
+      "service": "pipes"
+    },
+    "POST /data-integrations/{slug}/client-credentials": {
+      "sdkMethod": "createDataIntegrationClientCredential",
+      "service": "pipes"
+    },
+    "PUT /data-integrations/{slug}/client-credentials": {
+      "sdkMethod": "updateDataIntegrationClientCredentials",
+      "service": "pipes"
+    },
+    "POST /data-integrations/{slug}/credentials": {
+      "sdkMethod": "createDataIntegrationCredential",
+      "service": "pipes"
+    },
+    "GET /data-integrations/{slug}/organization": {
+      "sdkMethod": "listDataIntegrationOrganization",
+      "service": "pipes"
+    },
+    "PUT /data-integrations/{slug}/organization": {
+      "sdkMethod": "updateDataIntegrationOrganization",
+      "service": "pipes"
+    },
+    "DELETE /data-integrations/{slug}/organization": {
+      "sdkMethod": "deleteDataIntegrationOrganization",
+      "service": "pipes"
+    },
+    "POST /data-integrations/{provider}/token": {
+      "sdkMethod": "getAccessToken",
+      "service": "pipes"
     },
     "GET /directory_groups": {
       "sdkMethod": "listGroups",
