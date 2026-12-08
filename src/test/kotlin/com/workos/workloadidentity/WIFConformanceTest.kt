@@ -28,6 +28,7 @@ import com.workos.common.exceptions.TransportException
 import com.workos.common.exceptions.UnauthorizedException
 import com.workos.common.exceptions.WorkOSException
 import com.workos.common.exceptions.WorkloadIdentityException
+import com.workos.common.http.CredentialSnapshot
 import com.workos.common.http.Credentials
 import com.workos.common.http.RequestConfig
 import com.workos.common.http.RequestOptions
@@ -39,6 +40,7 @@ import okhttp3.Dns
 import okhttp3.EventListener
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -1673,6 +1675,68 @@ class WIFConformanceTest {
     assertEquals(WorkloadIdentityException.EXCHANGE_FAILED, failure.code)
     assertTrue(failure.description.contains("did not finish within 800 ms"), "unexpected description: ${failure.description}")
     assertEquals(1, providerCalls.get())
+  }
+
+  /** Credentials that give a token at once and record the limit of each wait that a caller asked for. */
+  private fun recordingCredentials(limits: MutableList<Long?>): Credentials =
+    object : Credentials {
+      override fun resolve(timeoutMillis: Long?): CredentialSnapshot {
+        limits += timeoutMillis
+        return CredentialSnapshot(mapOf("Authorization" to "Bearer access-1"), generation = 1, recoverable = true)
+      }
+
+      override fun invalidate(generation: Long) = Unit
+    }
+
+  @Test
+  fun `the wait for credentials ends at the earlier limit of the call, its timeout or its deadline`() {
+    // A call can have a timeout and a deadline, and OkHttp cancels it at the earlier one. OkHttp cannot wake a
+    // caller that waits for an exchange, so the wait must have the same limit.
+    stubApi(apiOk())
+    val limits = CopyOnWriteArrayList<Long?>()
+    val http = OkHttpClient.Builder().addInterceptor(CredentialsInterceptor(recordingCredentials(limits)))
+
+    fun limitOf(
+      callTimeoutMillis: Long,
+      deadlineMillis: Long?
+    ): Long? {
+      limits.clear()
+      val call =
+        http
+          .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
+          .build()
+          .newCall(Request.Builder().url(apiBaseUrl() + API_PATH).build())
+      if (deadlineMillis != null) {
+        call.timeout().deadlineNanoTime(System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(deadlineMillis))
+      }
+      call.execute().close()
+      return limits.single()
+    }
+
+    // The deadline is earlier than the timeout.
+    assertTrue(limitOf(callTimeoutMillis = 30_000, deadlineMillis = 2_000)!! in 1..2_000)
+    // There is a deadline and no timeout.
+    assertTrue(limitOf(callTimeoutMillis = 0, deadlineMillis = 2_000)!! in 1..2_000)
+    // The timeout is earlier than the deadline.
+    assertTrue(limitOf(callTimeoutMillis = 2_000, deadlineMillis = 30_000)!! in 1..2_000)
+    // A call with no timeout and no deadline has no limit.
+    assertNull(limitOf(callTimeoutMillis = 0, deadlineMillis = null))
+  }
+
+  @Test
+  fun `a retry attempt waits for credentials only for what is left of the timeout of the request`() {
+    // BaseClient gives all the attempts of one request the same deadline. The call timeout starts again on
+    // each attempt, so on a retry the deadline is the earlier limit.
+    stubApi(apiStatus(503), apiOk())
+    val limits = CopyOnWriteArrayList<Long?>()
+    val retryOnce = RetryConfig(maxRetries = 1, baseDelayMs = 400, jitter = 0.0)
+    val workos = client(recordingCredentials(limits), retryConfig = retryOnce)
+
+    getThings(workos, RequestOptions(timeoutMillis = 5_000))
+
+    assertEquals(2, limits.size)
+    // The retry starts 400 ms after the first attempt at the earliest, and its wait must end with the request.
+    assertTrue(limits[1]!! <= 4_600, "the retry got ${limits[1]} ms of a 5000 ms request that had used 400 ms")
   }
 
   @Test

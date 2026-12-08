@@ -6,6 +6,7 @@ import com.workos.common.http.CredentialRecovery
 import com.workos.common.http.CredentialSnapshot
 import com.workos.common.http.Credentials
 import com.workos.common.http.RetryConfig
+import okhttp3.Call
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -119,9 +120,9 @@ internal class CredentialsInterceptor(
     if (recovery.authorizationOverridden) return chain.proceed(request)
 
     val startedAt = System.nanoTime()
-    val callTimeoutNanos = chain.call().timeout().timeoutNanos()
+    val call = chain.call()
 
-    val snapshot = resolve(callTimeoutNanos, startedAt)
+    val snapshot = resolve(call, startedAt)
     val response = chain.proceed(request.with(snapshot))
     val recoverable =
       response.code == 401 &&
@@ -135,28 +136,23 @@ internal class CredentialsInterceptor(
     recovery.used = true
     response.close()
     credentials.invalidate(snapshot.generation)
-    return chain.proceed(request.with(resolve(callTimeoutNanos, startedAt)))
+    return chain.proceed(request.with(resolve(call, startedAt)))
   }
 
   /**
-   * Resolve within what is left of the call's own timeout. OkHttp's call
-   * timeout cancels the call but cannot wake a thread waiting on an exchange,
-   * so the wait is bounded here. A timeout or an interrupt becomes the I/O
-   * failure OkHttp itself raises for them.
+   * Resolve within the time that the call has left. OkHttp cancels the call
+   * at the end of that time but cannot wake a thread that waits for an
+   * exchange, so the wait has its limit here. A timeout or an interrupt
+   * becomes the I/O failure OkHttp itself raises for them.
    *
-   * The wait is never longer than what is left of the call's timeout, also
-   * when the exchange is about to reach its own deadline.
+   * The wait is never longer than the time that the call has left, also when
+   * the exchange is about to reach its own deadline.
    */
   private fun resolve(
-    callTimeoutNanos: Long,
+    call: Call,
     startedAt: Long
   ): CredentialSnapshot {
-    val timeoutMillis =
-      if (callTimeoutNanos <= 0L) {
-        null
-      } else {
-        TimeUnit.NANOSECONDS.toMillis(callTimeoutNanos - (System.nanoTime() - startedAt)).coerceAtLeast(0L)
-      }
+    val timeoutMillis = nanosLeft(call, startedAt)?.let { TimeUnit.NANOSECONDS.toMillis(it).coerceAtLeast(0L) }
     return try {
       credentials.resolve(timeoutMillis)
     } catch (e: TimeoutException) {
@@ -165,6 +161,31 @@ internal class CredentialsInterceptor(
       Thread.currentThread().interrupt()
       throw InterruptedIOException("interrupted waiting for workload identity credentials").apply { initCause(e) }
     }
+  }
+}
+
+/**
+ * The time that [call] has left, or `null` when it has no limit.
+ *
+ * A call can have two limits, and OkHttp cancels it at the earlier one. The
+ * timeout is a length of time from the start of the call. The deadline is a
+ * fixed point in time. [com.workos.common.http.BaseClient] sets the deadline
+ * on each retry attempt of a request that has its own timeout, so that all
+ * the attempts together get that timeout. The timeout of a retry attempt
+ * starts again, thus the deadline is the earlier limit there.
+ */
+private fun nanosLeft(
+  call: Call,
+  startedAt: Long
+): Long? {
+  val limits = call.timeout()
+  val now = System.nanoTime()
+  val ofTimeout = limits.timeoutNanos().takeIf { it > 0L }?.let { it - (now - startedAt) }
+  val ofDeadline = if (limits.hasDeadline()) limits.deadlineNanoTime() - now else null
+  return when {
+    ofTimeout == null -> ofDeadline
+    ofDeadline == null -> ofTimeout
+    else -> minOf(ofTimeout, ofDeadline)
   }
 }
 
