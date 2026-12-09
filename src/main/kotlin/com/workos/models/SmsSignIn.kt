@@ -3,9 +3,11 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonTypeInfo
 import com.workos.types.SmsSignInTrigger
 
 /** SmsSignIn model. */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
 data class SmsSignIn(
   /** Why SMS sign-in was restricted. */
   @JsonProperty("trigger")
@@ -26,4 +28,4 @@ data class SmsSignIn(
   /** The phone number, masked to its last four digits. */
   @JsonProperty("masked_phone_number")
   val maskedPhoneNumber: String? = null
-)
+) : RadarDetectionRestrictionDetails

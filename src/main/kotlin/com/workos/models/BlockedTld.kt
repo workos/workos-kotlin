@@ -3,10 +3,12 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonTypeInfo
 
 /** BlockedTld model. */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
 data class BlockedTld(
   /** Always `"blocked_tld"`. */
   @JsonProperty("type")
   val type: String = "blocked_tld"
-)
+) : RadarDetectionRestrictionDetails

@@ -122,7 +122,7 @@ class UserManagement(
    *
    * Returns the JSON Web Key Set (JWKS) containing the public keys used for verifying access tokens.
    *
-   * @param clientId Identifies the application making the request to the WorkOS server. You can obtain your client ID from the [API Keys](https://dashboard.workos.com/api-keys) page in the dashboard.
+   * @param clientId Identifies the application making the request to the WorkOS server. You can find your client ID on the [Applications](https://dashboard.workos.com/applications) page in the dashboard.
    * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
    *
    * @return the JwksResponse

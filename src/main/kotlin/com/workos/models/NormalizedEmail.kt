@@ -3,8 +3,10 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonTypeInfo
 
 /** NormalizedEmail model. */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
 data class NormalizedEmail(
   /** The existing user whose email this sign-up is an alias of. */
   @JsonProperty("matched_user_id")
@@ -13,4 +15,4 @@ data class NormalizedEmail(
   /** Always `"normalized_email"`. */
   @JsonProperty("matched_on")
   val matchedOn: String = "normalized_email"
-)
+) : RadarDetectionRepeatSignUpDetails
