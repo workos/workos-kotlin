@@ -359,9 +359,22 @@ class AuthorizationTest : TestBase() {
   }
 
   @Test
-  fun `removeOrganizationRolePermission completes without throwing`() {
-    stubResponse("DELETE", "/authorization/organizations/sample-arg/roles/sample-arg/permissions/sample-arg", 204)
-    api().removeOrganizationRolePermission("sample-arg", "sample-arg", "sample-arg")
+  fun `removeOrganizationRolePermission returns a typed response`() {
+    stubResponse(
+      "DELETE",
+      "/authorization/organizations/sample-arg/roles/sample-arg/permissions/sample-arg",
+      200,
+      "{\"slug\": \"sample\", \"object\": \"role\", \"id\": \"sample\", \"name\": \"sample\", \"description\": null, \"type\": " +
+        "\"EnvironmentRole\", \"resource_type_slug\": \"sample\", \"permissions\": [], \"created_at\": \"2024-01-01T00:00:00Z\", " +
+        "\"updated_at\": \"2024-01-01T00:00:00Z\"}"
+    )
+    val result = api().removeOrganizationRolePermission("sample-arg", "sample-arg", "sample-arg")
+    assertNotNull(result)
+    assertEquals("sample", result.slug)
+    assertEquals("role", result.objectType)
+    assertEquals("sample", result.id)
+    assertEquals("sample", result.name)
+    assertEquals("sample", result.resourceTypeSlug)
   }
 
   @Test

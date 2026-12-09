@@ -528,6 +528,7 @@
     "src/main/kotlin/com/workos/models/GroupUpdated.kt",
     "src/main/kotlin/com/workos/models/IdpMetadataFetchFailedErrorBody.kt",
     "src/main/kotlin/com/workos/models/ImpossibleTravel.kt",
+    "src/main/kotlin/com/workos/models/InsufficientScopeErrorBodyWithRequiredScope.kt",
     "src/main/kotlin/com/workos/models/InvalidClientOAuthErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidConnectionOAuthErrorBody.kt",
     "src/main/kotlin/com/workos/models/InvalidCredentialsErrorBody.kt",

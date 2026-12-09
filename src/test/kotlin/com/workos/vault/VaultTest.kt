@@ -67,9 +67,16 @@ class VaultTest : TestBase() {
 
   @Test
   fun `updateMetadata returns a typed response`() {
-    stubResponse("PUT", "/vault/v1/keys/metadata", 200, "{}")
+    stubResponse(
+      "PUT",
+      "/vault/v1/keys/metadata",
+      200,
+      "{\"key\": {\"context\": {}, \"created_at\": \"2024-01-01T00:00:00Z\", \"id\": \"sample\", \"provider\": \"wos_vault\", " +
+        "\"ready\": false, \"state\": \"sample\"}}"
+    )
     val result = api().updateMetadata(emptyMap<String, String>())
     assertNotNull(result)
+    assertEquals(setOf("key"), result.additionalProperties?.keys)
   }
 
   @Test
@@ -120,9 +127,11 @@ class VaultTest : TestBase() {
   }
 
   @Test
-  fun `deleteKey completes without throwing`() {
-    stubResponse("DELETE", "/vault/v1/keys/sample-arg", 204)
-    api().deleteKey("sample-arg")
+  fun `deleteKey returns a typed response`() {
+    stubResponse("DELETE", "/vault/v1/keys/sample-arg", 200, "{\"scheduled_deletion\": \"2024-01-01T00:00:00Z\", \"success\": false}")
+    val result = api().deleteKey("sample-arg")
+    assertNotNull(result)
+    assertEquals(false, result.success)
   }
 
   @Test
@@ -207,9 +216,12 @@ class VaultTest : TestBase() {
   }
 
   @Test
-  fun `deleteKv completes without throwing`() {
-    stubResponse("DELETE", "/vault/v1/kv/sample-arg", 204)
-    api().deleteKv("sample-arg")
+  fun `deleteKv returns a typed response`() {
+    stubResponse("DELETE", "/vault/v1/kv/sample-arg", 200, "{\"name\": \"sample\", \"success\": false}")
+    val result = api().deleteKv("sample-arg")
+    assertNotNull(result)
+    assertEquals("sample", result.name)
+    assertEquals(false, result.success)
   }
 
   @Test
