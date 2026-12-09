@@ -93,6 +93,7 @@ enum class ErrorBodyCode(
   IdTokenSignatureAlgorithmNotSupported("id_token_signature_algorithm_not_supported"),
   IdpMetadataFetchFailed("idp_metadata_fetch_failed"),
   IncompleteSamlOptions("incomplete_saml_options"),
+  InsufficientScope("insufficient_scope"),
   InvalidAgentAccessToken("invalid_agent_access_token"),
   InvalidCertificate("invalid_certificate"),
   InvalidClaim("invalid_claim"),

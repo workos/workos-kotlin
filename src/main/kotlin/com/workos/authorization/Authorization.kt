@@ -1752,6 +1752,8 @@ class Authorization(
    * @param slug The slug of the role.
    * @param permissionSlug The slug of the permission to remove.
    * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the Role
    */
   @JvmOverloads
   fun removeOrganizationRolePermission(
@@ -1759,7 +1761,7 @@ class Authorization(
     slug: String,
     permissionSlug: String,
     requestOptions: RequestOptions? = null
-  ) {
+  ): Role {
     val config =
       RequestConfig(
         method = "DELETE",
@@ -1768,7 +1770,7 @@ class Authorization(
         )}/roles/${encodePathSegment(slug)}/permissions/${encodePathSegment(permissionSlug)}",
         requestOptions = requestOptions
       )
-    workos.baseClient.requestVoid(config)
+    return workos.baseClient.request(config, Role::class.java)
   }
 
   /**
@@ -1785,9 +1787,10 @@ class Authorization(
     slug: String,
     permissionSlug: String,
     requestOptions: RequestOptions? = null
-  ) = withContext(Dispatchers.IO) {
-    removeOrganizationRolePermission(organizationId, slug, permissionSlug, requestOptions)
-  }
+  ): Role =
+    withContext(Dispatchers.IO) {
+      removeOrganizationRolePermission(organizationId, slug, permissionSlug, requestOptions)
+    }
 
   /**
    * Get a resource by external ID

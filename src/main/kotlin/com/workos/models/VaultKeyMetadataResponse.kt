@@ -2,11 +2,15 @@
 
 package com.workos.models
 
-import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonAnyGetter
+import com.fasterxml.jackson.annotation.JsonAnySetter
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 
 /** The keys found for the key context, keyed by key ID. A key-value pair with no key is left out. */
+@JsonIgnoreProperties("additionalProperties")
 data class VaultKeyMetadataResponse(
   /** Additional properties not captured by named fields */
-  @JsonProperty("additionalProperties")
+  @param:JsonAnySetter
+  @get:JsonAnyGetter
   val additionalProperties: Map<String, VaultKey>? = null
 )

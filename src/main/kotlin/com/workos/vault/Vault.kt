@@ -16,6 +16,8 @@ import com.workos.common.http.bodyOf
 import com.workos.common.http.encodePathSegment
 import com.workos.models.CreateDataKeyResponse
 import com.workos.models.DecryptResponse
+import com.workos.models.DeleteObjectResponse
+import com.workos.models.DeleteVaultKeyResponse
 import com.workos.models.ObjectMetadata
 import com.workos.models.ObjectSummary
 import com.workos.models.ObjectWithoutValue
@@ -385,19 +387,21 @@ class Vault(
    *
    * @param id Unique identifier of the key.
    * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the DeleteVaultKeyResponse
    */
   @JvmOverloads
   fun deleteKey(
     id: String,
     requestOptions: RequestOptions? = null
-  ) {
+  ): DeleteVaultKeyResponse {
     val config =
       RequestConfig(
         method = "DELETE",
         path = "/vault/v1/keys/${encodePathSegment(id)}",
         requestOptions = requestOptions
       )
-    workos.baseClient.requestVoid(config)
+    return workos.baseClient.request(config, DeleteVaultKeyResponse::class.java)
   }
 
   /**
@@ -412,9 +416,10 @@ class Vault(
   suspend fun deleteKeySuspend(
     id: String,
     requestOptions: RequestOptions? = null
-  ) = withContext(Dispatchers.IO) {
-    deleteKey(id, requestOptions)
-  }
+  ): DeleteVaultKeyResponse =
+    withContext(Dispatchers.IO) {
+      deleteKey(id, requestOptions)
+    }
 
   /**
    * List objects
@@ -676,13 +681,15 @@ class Vault(
    * @param id Unique identifier of the object.
    * @param versionCheck Expected current version for optimistic locking.
    * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
+   *
+   * @return the DeleteObjectResponse
    */
   @JvmOverloads
   fun deleteKv(
     id: String,
     versionCheck: String? = null,
     requestOptions: RequestOptions? = null
-  ) {
+  ): DeleteObjectResponse {
     val params = mutableListOf<Pair<String, String>>()
     params.addIfNotNull("version_check", versionCheck)
     val config =
@@ -692,7 +699,7 @@ class Vault(
         queryParams = params,
         requestOptions = requestOptions
       )
-    workos.baseClient.requestVoid(config)
+    return workos.baseClient.request(config, DeleteObjectResponse::class.java)
   }
 
   /**
@@ -708,9 +715,10 @@ class Vault(
     id: String,
     versionCheck: String? = null,
     requestOptions: RequestOptions? = null
-  ) = withContext(Dispatchers.IO) {
-    deleteKv(id, versionCheck, requestOptions)
-  }
+  ): DeleteObjectResponse =
+    withContext(Dispatchers.IO) {
+      deleteKv(id, versionCheck, requestOptions)
+    }
 
   /**
    * Describe an object

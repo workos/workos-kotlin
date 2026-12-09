@@ -4,6 +4,8 @@ package com.workos.models
 
 import com.workos.common.json.ObjectMapperFactory
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class GeneratedModelRoundTripTest {
@@ -1388,6 +1390,20 @@ class GeneratedModelRoundTripTest {
     val tree1 = mapper.readTree(json)
     val tree2 = mapper.readTree(reserialized)
     assertEquals(tree1, tree2)
+  }
+
+  @Test
+  fun `VaultKeyMetadataResponse round-trips through Jackson`() {
+    val json =
+      "{\"key\": {\"context\": {}, \"created_at\": \"2024-01-01T00:00:00Z\", \"id\": \"sample\", \"provider\": \"wos_vault\", " +
+        "\"ready\": false, \"state\": \"sample\"}}"
+    val parsed = mapper.readValue(json, VaultKeyMetadataResponse::class.java)
+    assertEquals(setOf("key"), parsed.additionalProperties?.keys)
+    val written = mapper.readTree(mapper.writeValueAsString(parsed))
+    assertTrue(written.has("key"))
+    assertFalse(written.has("additionalProperties"))
+    val reparsed = mapper.treeToValue(written, VaultKeyMetadataResponse::class.java)
+    assertEquals(setOf("key"), reparsed.additionalProperties?.keys)
   }
 
   @Test
