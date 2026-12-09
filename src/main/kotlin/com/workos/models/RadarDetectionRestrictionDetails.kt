@@ -2,5 +2,60 @@
 
 package com.workos.models
 
-/** RadarDetectionRestrictionDetails model. */
-class RadarDetectionRestrictionDetails
+import com.fasterxml.jackson.annotation.JsonAnyGetter
+import com.fasterxml.jackson.annotation.JsonAnySetter
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import com.fasterxml.jackson.annotation.JsonSubTypes
+import com.fasterxml.jackson.annotation.JsonTypeInfo
+
+/**
+ * RadarDetectionRestrictionDetails model.
+ *
+ * The `type` field of the payload selects the variant. A value that this
+ * version of the SDK does not know gives [Unknown].
+ *
+ * Usage from Kotlin:
+ * ```kotlin
+ * when (val v: RadarDetectionRestrictionDetails = receivedFromApi()) {
+ *   is RadarDetectionRestrictionDetailsList -> handle(v)
+ *   else -> handleOther(v)
+ * }
+ * ```
+ *
+ * Usage from Java:
+ * ```java
+ * RadarDetectionRestrictionDetails v = receivedFromApi();
+ * if (v instanceof RadarDetectionRestrictionDetailsList) {
+ *     handle((RadarDetectionRestrictionDetailsList) v);
+ * }
+ * ```
+ */
+@JsonTypeInfo(
+  use = JsonTypeInfo.Id.NAME,
+  include = JsonTypeInfo.As.EXISTING_PROPERTY,
+  property = "type",
+  visible = true,
+  defaultImpl = RadarDetectionRestrictionDetails.Unknown::class
+)
+@JsonSubTypes(
+  JsonSubTypes.Type(value = RadarDetectionRestrictionDetailsList::class, name = "list"),
+  JsonSubTypes.Type(value = BlockedTld::class, name = "blocked_tld"),
+  JsonSubTypes.Type(value = SignUp::class, name = "sign_up"),
+  JsonSubTypes.Type(value = SmsSignIn::class, name = "sms_sign_in")
+)
+sealed interface RadarDetectionRestrictionDetails {
+  /**
+   * A variant that this version of the SDK does not know.
+   *
+   * [additionalProperties] holds the `type` value and each other field
+   * of the payload that is not a property of this class.
+   */
+  @JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
+  @JsonIgnoreProperties("additionalProperties")
+  data class Unknown(
+    /** Additional properties not captured by named fields */
+    @param:JsonAnySetter
+    @get:JsonAnyGetter
+    val additionalProperties: Map<String, Any>
+  ) : RadarDetectionRestrictionDetails
+}

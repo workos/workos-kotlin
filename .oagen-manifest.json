@@ -359,6 +359,7 @@
     "src/main/kotlin/com/workos/models/DeleteGroupRoleAssignmentsByCriteria.kt",
     "src/main/kotlin/com/workos/models/DeleteObjectResponse.kt",
     "src/main/kotlin/com/workos/models/DeleteVaultKeyResponse.kt",
+    "src/main/kotlin/com/workos/models/DeprecatedEventsErrorBody.kt",
     "src/main/kotlin/com/workos/models/DeviceAuthorizationResponse.kt",
     "src/main/kotlin/com/workos/models/DeviceCodeSessionAuthenticateRequest.kt",
     "src/main/kotlin/com/workos/models/Directory.kt",

@@ -3,10 +3,12 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonTypeInfo
 
 /** SignUp model. */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
 data class SignUp(
   /** Always `"sign_up"`. */
   @JsonProperty("type")
   val type: String = "sign_up"
-)
+) : RadarDetectionRestrictionDetails

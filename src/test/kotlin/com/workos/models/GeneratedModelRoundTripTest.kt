@@ -1252,6 +1252,16 @@ class GeneratedModelRoundTripTest {
   }
 
   @Test
+  fun `DeprecatedEventsErrorBody round-trips through Jackson`() {
+    val json = "{\"code\": \"deprecated_events\", \"message\": \"sample\"}"
+    val parsed = mapper.readValue(json, DeprecatedEventsErrorBody::class.java)
+    val reserialized = mapper.writeValueAsString(parsed)
+    val tree1 = mapper.readTree(json)
+    val tree2 = mapper.readTree(reserialized)
+    assertEquals(tree1, tree2)
+  }
+
+  @Test
   fun `Actor round-trips through Jackson`() {
     val json = "{\"id\": \"sample\", \"name\": \"sample\"}"
     val parsed = mapper.readValue(json, Actor::class.java)
@@ -2482,6 +2492,30 @@ class GeneratedModelRoundTripTest {
   }
 
   @Test
+  fun `RadarDetectionRepeatSignUpDetails round-trips through Jackson`() {
+    val cls = RadarDetectionRepeatSignUpDetails::class.java
+    val json1 = "{\"matched_on\": \"email\", \"prior_sign_ups\": 0, \"window_days\": 0}"
+    val parsed1 = mapper.readValue(json1, cls)
+    assertTrue(parsed1 is RadarDetectionRepeatSignUpDetailsEmail)
+    val written1 = mapper.readTree(mapper.writeValueAsString(parsed1))
+    assertEquals("email", written1.get("matched_on").asText())
+    assertEquals(written1, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written1, cls))))
+    val json2 = "{\"matched_on\": \"normalized_email\", \"matched_user_id\": \"sample\"}"
+    val parsed2 = mapper.readValue(json2, cls)
+    assertTrue(parsed2 is NormalizedEmail)
+    val written2 = mapper.readTree(mapper.writeValueAsString(parsed2))
+    assertEquals("normalized_email", written2.get("matched_on").asText())
+    assertEquals(written2, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written2, cls))))
+    val unknownJson = "{\"matched_on\": \"unknown_variant\", \"extra\": true}"
+    val unknown = mapper.readValue(unknownJson, cls)
+    assertTrue(unknown is RadarDetectionRepeatSignUpDetails.Unknown)
+    val unknownWritten = mapper.readTree(mapper.writeValueAsString(unknown))
+    assertEquals("unknown_variant", unknownWritten.get("matched_on").asText())
+    assertTrue(unknownWritten.get("extra").asBoolean())
+    assertEquals(unknownWritten, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(unknownWritten, cls))))
+  }
+
+  @Test
   fun `RadarDetectionRepeatSignUpDetailsEmail round-trips through Jackson`() {
     val json = "{\"matched_on\": \"email\", \"prior_sign_ups\": 0, \"window_days\": 0}"
     val parsed = mapper.readValue(json, RadarDetectionRepeatSignUpDetailsEmail::class.java)
@@ -2512,6 +2546,42 @@ class GeneratedModelRoundTripTest {
   }
 
   @Test
+  fun `RadarDetectionRestrictionDetails round-trips through Jackson`() {
+    val cls = RadarDetectionRestrictionDetails::class.java
+    val json1 = "{\"type\": \"list\", \"list_id\": \"sample\", \"list\": null}"
+    val parsed1 = mapper.readValue(json1, cls)
+    assertTrue(parsed1 is RadarDetectionRestrictionDetailsList)
+    val written1 = mapper.readTree(mapper.writeValueAsString(parsed1))
+    assertEquals("list", written1.get("type").asText())
+    assertEquals(written1, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written1, cls))))
+    val json2 = "{\"type\": \"blocked_tld\"}"
+    val parsed2 = mapper.readValue(json2, cls)
+    assertTrue(parsed2 is BlockedTld)
+    val written2 = mapper.readTree(mapper.writeValueAsString(parsed2))
+    assertEquals("blocked_tld", written2.get("type").asText())
+    assertEquals(written2, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written2, cls))))
+    val json3 = "{\"type\": \"sign_up\"}"
+    val parsed3 = mapper.readValue(json3, cls)
+    assertTrue(parsed3 is SignUp)
+    val written3 = mapper.readTree(mapper.writeValueAsString(parsed3))
+    assertEquals("sign_up", written3.get("type").asText())
+    assertEquals(written3, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written3, cls))))
+    val json4 = "{\"type\": \"sms_sign_in\", \"trigger\": \"country_mismatch\"}"
+    val parsed4 = mapper.readValue(json4, cls)
+    assertTrue(parsed4 is SmsSignIn)
+    val written4 = mapper.readTree(mapper.writeValueAsString(parsed4))
+    assertEquals("sms_sign_in", written4.get("type").asText())
+    assertEquals(written4, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written4, cls))))
+    val unknownJson = "{\"type\": \"unknown_variant\", \"extra\": true}"
+    val unknown = mapper.readValue(unknownJson, cls)
+    assertTrue(unknown is RadarDetectionRestrictionDetails.Unknown)
+    val unknownWritten = mapper.readTree(mapper.writeValueAsString(unknown))
+    assertEquals("unknown_variant", unknownWritten.get("type").asText())
+    assertTrue(unknownWritten.get("extra").asBoolean())
+    assertEquals(unknownWritten, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(unknownWritten, cls))))
+  }
+
+  @Test
   fun `BlockedTld round-trips through Jackson`() {
     val json = "{\"type\": \"blocked_tld\"}"
     val parsed = mapper.readValue(json, BlockedTld::class.java)
@@ -2529,6 +2599,75 @@ class GeneratedModelRoundTripTest {
     val tree1 = mapper.readTree(json)
     val tree2 = mapper.readTree(reserialized)
     assertEquals(tree1, tree2)
+  }
+
+  @Test
+  fun `RadarDetectionEvidence round-trips through Jackson`() {
+    val cls = RadarDetectionEvidence::class.java
+    val json1 = "{\"summary\": \"sample\", \"control\": \"bot_detection\", \"details\": {\"signals\": []}}"
+    val parsed1 = mapper.readValue(json1, cls)
+    assertTrue(parsed1 is BotDetection)
+    val written1 = mapper.readTree(mapper.writeValueAsString(parsed1))
+    assertEquals("bot_detection", written1.get("control").asText())
+    assertEquals(written1, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written1, cls))))
+    val json2 =
+      "{\"summary\": \"sample\", \"control\": \"brute_force_attack\", \"details\": {\"attempts\": 0, \"window_minutes\": 0, " +
+        "\"matched_on\": \"device_fingerprint_and_email\"}}"
+    val parsed2 = mapper.readValue(json2, cls)
+    assertTrue(parsed2 is BruteForceAttack)
+    val written2 = mapper.readTree(mapper.writeValueAsString(parsed2))
+    assertEquals("brute_force_attack", written2.get("control").asText())
+    assertEquals(written2, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written2, cls))))
+    val json3 = "{\"summary\": \"sample\", \"control\": \"domain_protections\", \"details\": {\"list_id\": \"sample\", \"list\": null}}"
+    val parsed3 = mapper.readValue(json3, cls)
+    assertTrue(parsed3 is DomainProtections)
+    val written3 = mapper.readTree(mapper.writeValueAsString(parsed3))
+    assertEquals("domain_protections", written3.get("control").asText())
+    assertEquals(written3, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written3, cls))))
+    val json4 =
+      "{\"summary\": \"sample\", \"control\": \"impossible_travel\", \"details\": {\"previous\": {\"attempt_id\": \"sample\", " +
+        "\"location\": {\"city\": null, \"country\": null}, \"created_at\": \"2024-01-01T00:00:00Z\"}, \"distance_km\": 0.0, " +
+        "\"speed_km_per_s\": 0.0}}"
+    val parsed4 = mapper.readValue(json4, cls)
+    assertTrue(parsed4 is ImpossibleTravel)
+    val written4 = mapper.readTree(mapper.writeValueAsString(parsed4))
+    assertEquals("impossible_travel", written4.get("control").asText())
+    assertEquals(written4, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written4, cls))))
+    val json5 =
+      "{\"summary\": \"sample\", \"control\": \"repeat_sign_up\", \"details\": {\"matched_on\": \"email\", \"prior_sign_ups\": 0, " +
+        "\"window_days\": 0}}"
+    val parsed5 = mapper.readValue(json5, cls)
+    assertTrue(parsed5 is RepeatSignUp)
+    val written5 = mapper.readTree(mapper.writeValueAsString(parsed5))
+    assertEquals("repeat_sign_up", written5.get("control").asText())
+    assertEquals(written5, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written5, cls))))
+    val json6 = "{\"summary\": \"sample\", \"control\": \"stale_account\", \"details\": {\"last_activity_at\": null}}"
+    val parsed6 = mapper.readValue(json6, cls)
+    assertTrue(parsed6 is StaleAccount)
+    val written6 = mapper.readTree(mapper.writeValueAsString(parsed6))
+    assertEquals("stale_account", written6.get("control").asText())
+    assertEquals(written6, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written6, cls))))
+    val json7 = "{\"summary\": \"sample\", \"control\": \"unrecognized_device\", \"details\": {\"previous_device\": null}}"
+    val parsed7 = mapper.readValue(json7, cls)
+    assertTrue(parsed7 is UnrecognizedDevice)
+    val written7 = mapper.readTree(mapper.writeValueAsString(parsed7))
+    assertEquals("unrecognized_device", written7.get("control").asText())
+    assertEquals(written7, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written7, cls))))
+    val json8 =
+      "{\"summary\": \"sample\", \"control\": \"restriction\", \"details\": {\"type\": \"list\", \"list_id\": \"sample\", \"list\": " +
+        "null}}"
+    val parsed8 = mapper.readValue(json8, cls)
+    assertTrue(parsed8 is RadarDetectionEvidenceRestriction)
+    val written8 = mapper.readTree(mapper.writeValueAsString(parsed8))
+    assertEquals("restriction", written8.get("control").asText())
+    assertEquals(written8, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(written8, cls))))
+    val unknownJson = "{\"control\": \"unknown_variant\", \"summary\": \"sample\", \"extra\": true}"
+    val unknown = mapper.readValue(unknownJson, cls)
+    assertTrue(unknown is RadarDetectionEvidence.Unknown)
+    val unknownWritten = mapper.readTree(mapper.writeValueAsString(unknown))
+    assertEquals("unknown_variant", unknownWritten.get("control").asText())
+    assertTrue(unknownWritten.get("extra").asBoolean())
+    assertEquals(unknownWritten, mapper.readTree(mapper.writeValueAsString(mapper.treeToValue(unknownWritten, cls))))
   }
 
   @Test

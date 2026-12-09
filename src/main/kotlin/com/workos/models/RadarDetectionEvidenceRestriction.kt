@@ -3,12 +3,14 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonTypeInfo
 
 /** RadarDetectionEvidenceRestriction model. */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
 data class RadarDetectionEvidenceRestriction(
   /** A human-readable explanation of why Radar fired. */
   @JsonProperty("summary")
-  val summary: String,
+  override val summary: String,
 
   /** Facts specific to the control. See the [Radar detection object](https://workos.com/docs/reference/radar/detections#evidence-details) for the fields each control reports. */
   @JsonProperty("details")
@@ -16,9 +18,9 @@ data class RadarDetectionEvidenceRestriction(
 
   /** The allowlist that overrode the verdict. Only present when an allowlist allowed the attempt. */
   @JsonProperty("allowed_by")
-  val allowedBy: RadarDetectionAllowedBy? = null,
+  override val allowedBy: RadarDetectionAllowedBy? = null,
 
   /** The control the evidence is for. Always the same as the detection's `control`. */
   @JsonProperty("control")
   val control: String = "restriction"
-)
+) : RadarDetectionEvidence

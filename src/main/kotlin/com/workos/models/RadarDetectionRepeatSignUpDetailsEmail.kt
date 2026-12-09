@@ -3,8 +3,10 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonTypeInfo
 
 /** RadarDetectionRepeatSignUpDetailsEmail model. */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
 data class RadarDetectionRepeatSignUpDetailsEmail(
   /** The number of earlier sign-ups. */
   @JsonProperty("prior_sign_ups")
@@ -17,4 +19,4 @@ data class RadarDetectionRepeatSignUpDetailsEmail(
   /** Always `"email"`. */
   @JsonProperty("matched_on")
   val matchedOn: String = "email"
-)
+) : RadarDetectionRepeatSignUpDetails

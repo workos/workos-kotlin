@@ -2,15 +2,80 @@
 
 package com.workos.models
 
+import com.fasterxml.jackson.annotation.JsonAnyGetter
+import com.fasterxml.jackson.annotation.JsonAnySetter
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonSubTypes
+import com.fasterxml.jackson.annotation.JsonTypeInfo
 
-/** RadarDetectionEvidence model. */
-data class RadarDetectionEvidence(
+/**
+ * RadarDetectionEvidence model.
+ *
+ * The `control` field of the payload selects the variant. A value that this
+ * version of the SDK does not know gives [Unknown].
+ *
+ * Usage from Kotlin:
+ * ```kotlin
+ * when (val v: RadarDetectionEvidence = receivedFromApi()) {
+ *   is BotDetection -> handle(v)
+ *   else -> handleOther(v)
+ * }
+ * ```
+ *
+ * Usage from Java:
+ * ```java
+ * RadarDetectionEvidence v = receivedFromApi();
+ * if (v instanceof BotDetection) {
+ *     handle((BotDetection) v);
+ * }
+ * ```
+ */
+@JsonTypeInfo(
+  use = JsonTypeInfo.Id.NAME,
+  include = JsonTypeInfo.As.EXISTING_PROPERTY,
+  property = "control",
+  visible = true,
+  defaultImpl = RadarDetectionEvidence.Unknown::class
+)
+@JsonSubTypes(
+  JsonSubTypes.Type(value = BotDetection::class, name = "bot_detection"),
+  JsonSubTypes.Type(value = BruteForceAttack::class, name = "brute_force_attack"),
+  JsonSubTypes.Type(value = DomainProtections::class, name = "domain_protections"),
+  JsonSubTypes.Type(value = ImpossibleTravel::class, name = "impossible_travel"),
+  JsonSubTypes.Type(value = RepeatSignUp::class, name = "repeat_sign_up"),
+  JsonSubTypes.Type(value = StaleAccount::class, name = "stale_account"),
+  JsonSubTypes.Type(value = UnrecognizedDevice::class, name = "unrecognized_device"),
+  JsonSubTypes.Type(value = RadarDetectionEvidenceRestriction::class, name = "restriction")
+)
+sealed interface RadarDetectionEvidence {
   /** A human-readable explanation of why Radar fired. */
-  @JsonProperty("summary")
-  val summary: String,
+  val summary: String
 
   /** The allowlist that overrode the verdict. Only present when an allowlist allowed the attempt. */
-  @JsonProperty("allowed_by")
-  val allowedBy: RadarDetectionAllowedBy? = null
-)
+  val allowedBy: RadarDetectionAllowedBy?
+
+  /**
+   * A variant that this version of the SDK does not know.
+   *
+   * [additionalProperties] holds the `control` value and each other field
+   * of the payload that is not a property of this class.
+   */
+  @JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
+  @JsonIgnoreProperties("additionalProperties")
+  data class Unknown(
+    /** A human-readable explanation of why Radar fired. */
+    @JsonProperty("summary")
+    override val summary: String,
+
+    /** The allowlist that overrode the verdict. Only present when an allowlist allowed the attempt. */
+    @JsonProperty("allowed_by")
+    override val allowedBy: RadarDetectionAllowedBy? = null,
+
+    /** Additional properties not captured by named fields */
+    @param:JsonAnySetter
+    @get:JsonAnyGetter
+    @get:JsonIgnoreProperties("summary", "allowed_by")
+    val additionalProperties: Map<String, Any>
+  ) : RadarDetectionEvidence
+}

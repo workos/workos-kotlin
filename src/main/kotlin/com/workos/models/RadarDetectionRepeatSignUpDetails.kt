@@ -2,5 +2,58 @@
 
 package com.workos.models
 
-/** RadarDetectionRepeatSignUpDetails model. */
-class RadarDetectionRepeatSignUpDetails
+import com.fasterxml.jackson.annotation.JsonAnyGetter
+import com.fasterxml.jackson.annotation.JsonAnySetter
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import com.fasterxml.jackson.annotation.JsonSubTypes
+import com.fasterxml.jackson.annotation.JsonTypeInfo
+
+/**
+ * RadarDetectionRepeatSignUpDetails model.
+ *
+ * The `matched_on` field of the payload selects the variant. A value that this
+ * version of the SDK does not know gives [Unknown].
+ *
+ * Usage from Kotlin:
+ * ```kotlin
+ * when (val v: RadarDetectionRepeatSignUpDetails = receivedFromApi()) {
+ *   is RadarDetectionRepeatSignUpDetailsEmail -> handle(v)
+ *   else -> handleOther(v)
+ * }
+ * ```
+ *
+ * Usage from Java:
+ * ```java
+ * RadarDetectionRepeatSignUpDetails v = receivedFromApi();
+ * if (v instanceof RadarDetectionRepeatSignUpDetailsEmail) {
+ *     handle((RadarDetectionRepeatSignUpDetailsEmail) v);
+ * }
+ * ```
+ */
+@JsonTypeInfo(
+  use = JsonTypeInfo.Id.NAME,
+  include = JsonTypeInfo.As.EXISTING_PROPERTY,
+  property = "matched_on",
+  visible = true,
+  defaultImpl = RadarDetectionRepeatSignUpDetails.Unknown::class
+)
+@JsonSubTypes(
+  JsonSubTypes.Type(value = RadarDetectionRepeatSignUpDetailsEmail::class, name = "email"),
+  JsonSubTypes.Type(value = NormalizedEmail::class, name = "normalized_email")
+)
+sealed interface RadarDetectionRepeatSignUpDetails {
+  /**
+   * A variant that this version of the SDK does not know.
+   *
+   * [additionalProperties] holds the `matched_on` value and each other field
+   * of the payload that is not a property of this class.
+   */
+  @JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
+  @JsonIgnoreProperties("additionalProperties")
+  data class Unknown(
+    /** Additional properties not captured by named fields */
+    @param:JsonAnySetter
+    @get:JsonAnyGetter
+    val additionalProperties: Map<String, Any>
+  ) : RadarDetectionRepeatSignUpDetails
+}
