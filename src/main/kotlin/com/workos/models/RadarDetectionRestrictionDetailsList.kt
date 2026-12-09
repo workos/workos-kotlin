@@ -3,8 +3,10 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonTypeInfo
 
 /** RadarDetectionRestrictionDetailsList model. */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
 data class RadarDetectionRestrictionDetailsList(
   /** The ID of the matched list. */
   @JsonProperty("list_id")
@@ -21,4 +23,4 @@ data class RadarDetectionRestrictionDetailsList(
   /** The list entry that matched. */
   @JsonProperty("entry")
   val entry: String? = null
-)
+) : RadarDetectionRestrictionDetails
