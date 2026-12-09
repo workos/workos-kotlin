@@ -32,15 +32,14 @@ class WebhooksTest : TestBase() {
       "POST",
       "/webhook_endpoints",
       200,
-      "{\"object\": \"webhook_endpoint\", \"id\": \"sample\", \"endpoint_url\": \"sample\", \"secret\": \"sample\", \"status\": " +
-        "\"enabled\", \"events\": [], \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+      "{\"object\": \"webhook_endpoint\", \"id\": \"sample\", \"endpoint_url\": \"sample\", \"status\": \"enabled\", \"events\": [], " +
+        "\"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
     )
     val result = api().createEndpoint("sample-arg", emptyList<CreateWebhookEndpointEvents>())
     assertNotNull(result)
     assertEquals("webhook_endpoint", result.objectType)
     assertEquals("sample", result.id)
     assertEquals("sample", result.endpointUrl)
-    assertEquals("sample", result.secret)
     wireMockRule.verify(
       postRequestedFor(urlPathMatching("/webhook_endpoints"))
         .withRequestBody(matchingJsonPath("\$.endpoint_url"))
@@ -53,15 +52,14 @@ class WebhooksTest : TestBase() {
       "GET",
       "/webhook_endpoints/sample-arg",
       200,
-      "{\"object\": \"webhook_endpoint\", \"id\": \"sample\", \"endpoint_url\": \"sample\", \"secret\": \"sample\", \"status\": " +
-        "\"enabled\", \"events\": [], \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+      "{\"object\": \"webhook_endpoint\", \"id\": \"sample\", \"endpoint_url\": \"sample\", \"status\": \"enabled\", \"events\": [], " +
+        "\"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
     )
     val result = api().getEndpoint("sample-arg")
     assertNotNull(result)
     assertEquals("webhook_endpoint", result.objectType)
     assertEquals("sample", result.id)
     assertEquals("sample", result.endpointUrl)
-    assertEquals("sample", result.secret)
   }
 
   @Test
@@ -70,15 +68,14 @@ class WebhooksTest : TestBase() {
       "PATCH",
       "/webhook_endpoints/sample-arg",
       200,
-      "{\"object\": \"webhook_endpoint\", \"id\": \"sample\", \"endpoint_url\": \"sample\", \"secret\": \"sample\", \"status\": " +
-        "\"enabled\", \"events\": [], \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+      "{\"object\": \"webhook_endpoint\", \"id\": \"sample\", \"endpoint_url\": \"sample\", \"status\": \"enabled\", \"events\": [], " +
+        "\"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
     )
     val result = api().updateEndpoint("sample-arg")
     assertNotNull(result)
     assertEquals("webhook_endpoint", result.objectType)
     assertEquals("sample", result.id)
     assertEquals("sample", result.endpointUrl)
-    assertEquals("sample", result.secret)
   }
 
   @Test

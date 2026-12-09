@@ -16,9 +16,9 @@ data class WebhookEndpoint(
   @JsonProperty("endpoint_url")
   val endpointUrl: String,
 
-  /** The secret used to sign webhook payloads. */
+  /** The secret used to sign webhook payloads. A scoped API key receives it only in the response that creates the endpoint. */
   @JsonProperty("secret")
-  val secret: String,
+  val secret: String? = null,
 
   /** Whether the Webhook Endpoint is enabled or disabled. */
   @JsonProperty("status")
