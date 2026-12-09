@@ -48,6 +48,7 @@ enum class ErrorBodyCode(
   ConnectionTypeOrOptionsRequired("connection_type_or_options_required"),
   DailyQuotaExceeded("daily_quota_exceeded"),
   DefaultRedirectUriRequired("default_redirect_uri_required"),
+  DeprecatedEvents("deprecated_events"),
   DirectorySyncDisabled("directory_sync_disabled"),
   DirectorySyncInProgress("directory_sync_in_progress"),
   DirectorySyncRateLimited("directory_sync_rate_limited"),
