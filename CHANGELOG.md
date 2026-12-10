@@ -2,66 +2,345 @@
 
 ## [8.0.0](https://github.com/workos/workos-kotlin/compare/v7.7.0...v8.0.0) (2026-12-10)
 
-
 ### ⚠ BREAKING CHANGES
 
 * The [v8 migration guide](https://github.com/workos/workos-kotlin/blob/main/docs/V8_MIGRATION_GUIDE.md) shows how to update your code for each breaking change in 8.0.0. Most of the changes are new names for generated symbols: `SSO` is now `Sso`, `SAML` is `Saml`, `JWT` is `Jwt`, `SCIM` is `Scim`, `MFA` is `Mfa`, and `PKCE` is `Pkce`. This renames 51 classes, 7 type aliases, 11 functions and 118 enum constants. The compiler reports most of the changes as an error. It gives no error for a call of `directorySync.listGroups` or `directorySync.listUsers` that has the directory as a positional argument. ([#484](https://github.com/workos/workos-kotlin/issues/484))
-* **radar:** SDK surface change: Symbol "RadarDetectionEvidence" was removed ([#483](https://github.com/workos/workos-kotlin/issues/483))
-* **pipes:** Change Pipes API surface ([#477](https://github.com/workos/workos-kotlin/issues/477))
 * **generated:** Generated types that contain an acronym have new names, for example SSO is now Sso and SSOTokenResponse is now SsoTokenResponse. The pipesProvider accessor is removed; its operations are on pipes.
 * **session:** The session verifier now accepts each algorithm that the JWKS key of the token can verify, and not only `RS256`. It now ignores a JWKS entry that it cannot read. No public name, parameter or return type changes. ([#473](https://github.com/workos/workos-kotlin/issues/473))
 
 ### Features
 
-* **agents:** Add endpoint `GET /agents/registrations` ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
-* **agents:** Change agents API surface ([#468](https://github.com/workos/workos-kotlin/issues/468)) ([f6073cc](https://github.com/workos/workos-kotlin/commit/f6073cc00665492ab99c81838d57951b0d315f74))
-* **agents:** Update agents API surface ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **connect:** Add Connect API surface ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
-* **connect:** Add Connect API surface ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **directory_sync:** Change directory sync API surface ([#468](https://github.com/workos/workos-kotlin/issues/468)) ([f6073cc](https://github.com/workos/workos-kotlin/commit/f6073cc00665492ab99c81838d57951b0d315f74))
-* **events:** Add events API surface ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
 * **generated:** Regenerate with oagen-emitters 0.26.0 ([7a61f97](https://github.com/workos/workos-kotlin/commit/7a61f97c1b27fdb2f2058c7373a6beac60f68200))
-* **organizations:** Add `deprecated_events` to `ErrorBodyCode` ([#483](https://github.com/workos/workos-kotlin/issues/483)) ([017d09a](https://github.com/workos/workos-kotlin/commit/017d09a87eddee7072928ceaaa7f90c9267016e0))
-* **organizations:** Add `insufficient_scope` to `ErrorBodyCode` ([#478](https://github.com/workos/workos-kotlin/issues/478)) ([974ff66](https://github.com/workos/workos-kotlin/commit/974ff66840ea63207d1df248711fc598a63a6507))
-* **organizations:** Add organization API surface ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
-* **organizations:** Add organization API surface ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **pipes:** Add `none` to `DataIntegrationCustomProviderAuthenticateVia` ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **pipes:** Change Pipes API surface ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **protected_resources:** Add protected resources API surface ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **radar:** SDK surface change: Symbol "RadarDetectionEvidence" was removed ([#483](https://github.com/workos/workos-kotlin/issues/483)) ([017d09a](https://github.com/workos/workos-kotlin/commit/017d09a87eddee7072928ceaaa7f90c9267016e0))
 * **session:** accept each JWT algorithm that the JWKS key can verify ([#473](https://github.com/workos/workos-kotlin/issues/473)) ([b631d26](https://github.com/workos/workos-kotlin/commit/b631d26852588d2321e54e78a018321871604e53))
-* **sso:** Add SSO API surface ([#468](https://github.com/workos/workos-kotlin/issues/468)) ([f6073cc](https://github.com/workos/workos-kotlin/commit/f6073cc00665492ab99c81838d57951b0d315f74))
-* **user_management:** Add user management API surface ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
-* **user_management:** Add user management operations and models ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **vault:** Add vault operations and models ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **webhooks:** Add model `DeprecatedEventsErrorBody` ([#483](https://github.com/workos/workos-kotlin/issues/483)) ([017d09a](https://github.com/workos/workos-kotlin/commit/017d09a87eddee7072928ceaaa7f90c9267016e0))
-* **webhooks:** Add webhook API surface ([#468](https://github.com/workos/workos-kotlin/issues/468)) ([f6073cc](https://github.com/workos/workos-kotlin/commit/f6073cc00665492ab99c81838d57951b0d315f74))
-* **webhooks:** Add webhook API surface ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **webhooks:** Update webhook API surface ([#478](https://github.com/workos/workos-kotlin/issues/478)) ([974ff66](https://github.com/workos/workos-kotlin/commit/974ff66840ea63207d1df248711fc598a63a6507))
 * **workload-identity:** Add workload identity federation ([#467](https://github.com/workos/workos-kotlin/issues/467)) ([eb7e0cd](https://github.com/workos/workos-kotlin/commit/eb7e0cd281ac0f0e08bc125866e28f1df2d58a8e))
 
 
 ### Bug Fixes
 
-* **agents:** Change the type of `ClaimViewResponse.user_code` ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **connect:** Change errors for endpoint `POST /authkit/oauth2/complete` ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
 * **deps:crypto:** update dependency com.nimbusds:nimbus-jose-jwt to v10.11 ([#476](https://github.com/workos/workos-kotlin/issues/476)) ([aebcbd1](https://github.com/workos/workos-kotlin/commit/aebcbd11cba46fed7318abe555da083f7af98227))
 * **deps:** update minor and patch updates ([#465](https://github.com/workos/workos-kotlin/issues/465)) ([cab185a](https://github.com/workos/workos-kotlin/commit/cab185ac6af118926e79a8acffde520260b5e944))
-* **events:** Updated model `EventSchema` ([#468](https://github.com/workos/workos-kotlin/issues/468)) ([f6073cc](https://github.com/workos/workos-kotlin/commit/f6073cc00665492ab99c81838d57951b0d315f74))
-* **events:** Updated model `EventSchema` ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
 * generate idempotency keys per request ([#469](https://github.com/workos/workos-kotlin/issues/469)) ([05d62eb](https://github.com/workos/workos-kotlin/commit/05d62ebb8a18f5c954690d7f3f3db123e1364d4f))
 * respect per-request timeout when retrying ([#470](https://github.com/workos/workos-kotlin/issues/470)) ([1ae326b](https://github.com/workos/workos-kotlin/commit/1ae326bb6b40a77f63296fa80440a11baa0c254b))
 * **session:** accept ES256 access tokens and ignore unknown JWKS keys ([#472](https://github.com/workos/workos-kotlin/issues/472)) ([fe4fdc0](https://github.com/workos/workos-kotlin/commit/fe4fdc0836d990200559f2a80a5866646b6376fa))
 * **session:** reject an access token that has no exp claim ([#474](https://github.com/workos/workos-kotlin/issues/474)) ([ee1700e](https://github.com/workos/workos-kotlin/commit/ee1700e964ef0a353b07c3eedbe24dd0c16710a4))
-* **sso:** Update SSO API surface ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **user_management:** Change errors for endpoint `POST /user_management/authenticate` ([#471](https://github.com/workos/workos-kotlin/issues/471)) ([3ae1101](https://github.com/workos/workos-kotlin/commit/3ae1101516644101c2d1895634dc4a342043df00))
-* **user_management:** Update user management API surface ([#477](https://github.com/workos/workos-kotlin/issues/477)) ([24d3a8f](https://github.com/workos/workos-kotlin/commit/24d3a8f65938ca6a8b9330327c88440d6cd12c27))
-* **webhooks:** Update webhook API surface ([#483](https://github.com/workos/workos-kotlin/issues/483)) ([017d09a](https://github.com/workos/workos-kotlin/commit/017d09a87eddee7072928ceaaa7f90c9267016e0))
 
 
 ### Documentation
 
 * Add the v8 migration guide and correct the 8.0.0 release notes ([#484](https://github.com/workos/workos-kotlin/issues/484)) ([ce9ab81](https://github.com/workos/workos-kotlin/commit/ce9ab81f504ed91ca556f28bdc904637046d0252))
+
+* [#468](https://github.com/workos/workos-kotlin/pull/468) feat(generated)!: regenerate from spec (5 changes)
+
+  **⚠️ Breaking**
+
+  The [v8 migration guide](https://github.com/workos/workos-kotlin/blob/main/docs/V8_MIGRATION_GUIDE.md) shows how to update your code for each change.
+
+  * **[directory_sync](https://workos.com/docs/reference/directory-sync)**:
+    * Removed the `directoryId` parameter from `DirectorySync.listGroups`, `getGroup`, `listUsers` and `getUser`, and marked each function as deprecated
+    * Added `listGroupsForDirectory`, `getGroupForDirectory`, `listUsersForDirectory` and `getUserForDirectory` with the signatures of 7.7.0
+    * Changed the return type of `listUsers` and `getUser` from `DirectoryUser` to `DirectoryUserWithGroups`
+    * A call of `listGroups` or `listUsers` with the directory as a positional argument continues to compile: the SDK then sends the directory identifier as the `before` cursor
+  * **[audit_logs](https://workos.com/docs/reference/audit-logs)**:
+    * Changed the type of `AuditLogEvent.occurredAt` from `OffsetDateTime` to `OffsetDateTime?`, and moved it after `context` in the constructor
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Changed the item type of `permissions` from `String` to `Any` in `agents.createBlueprint`, `agents.updateBlueprint` and their request models
+  * **models**:
+    * Changed `ErrorBodyWithCode`, `PatchGroupRoleAssignments` and `AuthenticationRadarRiskDetectedDataAction` from classes to type aliases
+
+  **Features**
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Added model `AgentBlueprintScopedPermission`
+    * Added model `AgentBlueprintsCreateRequestPermission`
+    * Added model `AgentBlueprintsUpdateRequestPermission`
+    * Added `scoped_permissions` to `AgentBlueprint`
+    * Changed access for `AgentBlueprint.permissions`
+    * Changed access for `AgentBlueprintsCreateRequest.permissions`
+    * Changed access for `AgentBlueprintsUpdateRequest.permissions`
+    * Added enum `AgentBlueprintScopedPermissionInstanceTypes`
+    * Added enum `AgentBlueprintsCreateRequestPermissionInstanceTypes`
+    * Added enum `AgentBlueprintsUpdateRequestPermissionInstanceTypes`
+  * **[audit_logs](https://workos.com/docs/reference/audit-logs)**:
+    * Made `AuditLogEvent.occurred_at` optional
+  * **[authorization](https://workos.com/docs/reference/fga)**:
+    * Added model `PatchRoleAssignmentEntry`
+    * Added model `PatchRoleAssignments`
+    * Added model `RoleAssignmentUpdateOverlapErrorBody`
+    * Added endpoint `PATCH /authorization/organization_memberships/{organization_membership_id}/role_assignments`
+  * **[organization_membership](https://workos.com/docs/reference/authkit/organization-membership)**:
+    * Added model `EntityNotFoundErrorBodyWithIdsList`
+    * Added model `EntityNotFoundErrorBodyWithEntityId`
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added model `IssuerTrustsCreateRequest`
+    * Added model `IssuerTrustsUpdateRequest`
+    * Added `invalid_issuer_metadata` to `ErrorBodyCode`
+    * Added `invalid_issuer_url` to `ErrorBodyCode`
+    * Added `issuer_already_trusted` to `ErrorBodyCode`
+    * Added `not_claude_issuer` to `ErrorBodyCode`
+    * Added `organization_already_has_trust` to `ErrorBodyCode`
+    * Added `organization_has_idp_managed_ema` to `ErrorBodyCode`
+    * Added `organization_without_verified_domain` to `ErrorBodyCode`
+    * Added endpoint `POST /organizations/{organization_id}/issuer_trusts`
+    * Added endpoint `PATCH /organizations/{organization_id}/issuer_trusts/{id}`
+    * Added endpoint `DELETE /organizations/{organization_id}/issuer_trusts/{id}`
+    * Added model `IssuerTrustList`
+    * Added model `IssuerTrustListListMetadata`
+    * Added service `OrganizationsIssuerTrusts`
+  * **[events](https://workos.com/docs/reference/events)**:
+    * Added model `IssuerTrust`
+  * **[pipes](https://workos.com/docs/reference/pipes)**:
+    * Added `radar_sms_challenge` to `ErrorBodyCode`
+    * Added `entities_not_found` to `ErrorBodyCode`
+    * Added `discovery_endpoint_tenant_not_allowed` to `ErrorBodyCode`
+    * Added `cannot_remove_group_sourced_role` to `ErrorBodyCode`
+    * Added `role_assignment_update_overlap` to `ErrorBodyCode`
+  * **[radar](https://workos.com/docs/reference/radar)**:
+    * Added model `RadarDetectionList`
+    * Added model `RadarDetectionAllowedBy`
+    * Added model `RadarDetectionEvidence`
+    * Added model `RadarDetection`
+    * Added model `RadarDetectionLocation`
+    * Added enum `RadarDetectionListType`
+    * Added enum `RadarDetectionListAction`
+    * Added enum `RadarDetectionControl`
+    * Added enum `RadarDetectionVerdict`
+    * Added enum `RadarDetectionChallengeType`
+    * Added enum `RadarDetectionAction`
+    * Added enum `RadarDetectionAuthMethod`
+    * Added endpoint `GET /radar/detections/{id}`
+    * Added model `RadarSmsChallengeErrorBody`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Added endpoint `DELETE /user_management/cors_origins/{id}`
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Added `connection.saml_certificate_replaced` to `CreateWebhookEndpointEvents`
+    * Added `connection.saml_certificate_replaced` to `UpdateWebhookEndpointEvents`
+    * Added `issuer_trust.created` to `CreateWebhookEndpointEvents`
+    * Added `issuer_trust.deleted` to `CreateWebhookEndpointEvents`
+    * Added `issuer_trust.updated` to `CreateWebhookEndpointEvents`
+    * Added `issuer_trust.created` to `UpdateWebhookEndpointEvents`
+    * Added `issuer_trust.deleted` to `UpdateWebhookEndpointEvents`
+    * Added `issuer_trust.updated` to `UpdateWebhookEndpointEvents`
+    * Added endpoint `GET /webhook_endpoints/{id}`
+    * Added `application.token_exchange_failed` to `CreateWebhookEndpointEvents`
+    * Added `application.token_exchange_succeeded` to `CreateWebhookEndpointEvents`
+    * Added `application.token_exchange_failed` to `UpdateWebhookEndpointEvents`
+    * Added `application.token_exchange_succeeded` to `UpdateWebhookEndpointEvents`
+
+  **Fixes**
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Changed the type of `AgentBlueprintsCreateRequest.permissions`
+    * Changed the type of `AgentBlueprintsUpdateRequest.permissions`
+  * **[events](https://workos.com/docs/reference/events)**:
+    * Updated model `EventSchema`
+  * **[organization_membership](https://workos.com/docs/reference/authkit/organization-membership)**:
+    * Changed errors for endpoint `POST /user_management/organization_memberships`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Changed errors for endpoint `POST /user_management/authenticate`
+    * Changed errors for endpoint `POST /user_management/users`
+
+* [#471](https://github.com/workos/workos-kotlin/pull/471) feat(generated): regenerate from spec (6 changes)
+
+  **Features**
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Added endpoint `GET /agents/registrations`
+  * **[organization_membership](https://workos.com/docs/reference/authkit/organization-membership)**:
+    * Added model `InvalidOrganizationMembershipErrorBody`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Added `organization_id` to `UserManagementLoginRequest`
+    * Added endpoint `GET /user_management/users/identities/{provider}/{idp_id}`
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added `invalid_organization_membership` to `ErrorBodyCode`
+    * Added `radar_email_challenge` to `ErrorBodyCode`
+  * **[radar](https://workos.com/docs/reference/radar)**:
+    * Added model `RadarEmailChallengeErrorBody`
+
+  **Fixes**
+  * **[connect](https://workos.com/docs/reference/workos-connect/standalone)**:
+    * Changed errors for endpoint `POST /authkit/oauth2/complete`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Changed errors for endpoint `POST /user_management/authenticate`
+
+* [#477](https://github.com/workos/workos-kotlin/pull/477) feat(generated)!: regenerate from spec (14 changes)
+
+  **⚠️ Breaking**
+
+  The [v8 migration guide](https://github.com/workos/workos-kotlin/blob/main/docs/V8_MIGRATION_GUIDE.md) shows how to update your code for each change.
+
+  * **[pipes](https://workos.com/docs/reference/pipes)**:
+    * Removed the accessor `workos.pipesProvider` and the class `PipesProvider`
+    * Moved its two functions to `workos.pipes`, with the names `listDataIntegrationConfigurations` and `updateDataIntegrationConfiguration`
+    * Removed type alias `PipesProviderOwnership`: use `PipesOwnership`
+
+  **Features**
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Added model `ClaimViewResponseAgentClient`
+    * Added model `ClaimViewResponseResource`
+    * Added model `ClaimViewResponseAgentProfile`
+    * Added `agent_client` to `ClaimViewResponse`
+    * Added `resource` to `ClaimViewResponse`
+    * Added `organization` to `ClaimViewResponse`
+    * Added `agent_profiles` to `ClaimViewResponse`
+    * Added enum `ClaimViewResponseAgentProfilePermissionsEnforcement`
+    * Added `allowed_auth_methods` to `AgentBlueprint`
+    * Added `allowed_auth_methods` to `AgentBlueprintsCreateRequest`
+    * Added `allowed_auth_methods` to `AgentBlueprintsUpdateRequest`
+    * Added `revoke_existing_grants` to `AgentBlueprintsUpdateRequest`
+    * Added enum `AgentBlueprintAllowedAuthMethods`
+    * Added enum `AgentBlueprintsCreateRequestAllowedAuthMethods`
+    * Added enum `AgentBlueprintsUpdateRequestAllowedAuthMethods`
+    * Changed access for `AgentBlueprintsCreateRequestPermission.instance_types`
+    * Changed access for `AgentBlueprintsCreateRequestInvocableAs.instance_types`
+    * Changed access for `AgentBlueprintsUpdateRequestPermission.instance_types`
+    * Changed access for `AgentBlueprintsUpdateRequestInvocableAs.instance_types`
+    * Added `anonymous` to `AgentInstanceType`
+    * Added `anonymous` to `AgentBlueprintScopedPermissionInstanceTypes`
+    * Added `anonymous` to `AgentBlueprintInvocableAsInstanceTypes`
+    * Added `anonymous` to `AgentBlueprintsCreateRequestPermissionInstanceTypes`
+    * Added `anonymous` to `AgentBlueprintsCreateRequestInvocableAsInstanceTypes`
+    * Added `anonymous` to `AgentBlueprintsUpdateRequestPermissionInstanceTypes`
+    * Added `anonymous` to `AgentBlueprintsUpdateRequestInvocableAsInstanceTypes`
+    * Added `permissions_enforcement` to `AgentBlueprint`
+    * Added `permissions_enforcement` to `AgentBlueprintsCreateRequest`
+    * Added `permissions_enforcement` to `AgentBlueprintsUpdateRequest`
+    * Added enum `AgentBlueprintPermissionsEnforcement`
+    * Added enum `AgentBlueprintsCreateRequestPermissionsEnforcement`
+    * Added enum `AgentBlueprintsUpdateRequestPermissionsEnforcement`
+    * Added `application_grant_id` to `AgentTokenValidation`
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added endpoint `GET /organizations/{organizationId}/data_integration_configurations`
+    * Added endpoint `PUT /organizations/{organizationId}/data_integration_configurations/{slug}`
+    * Added `auth_method_not_allowed` to `ErrorBodyCode`
+    * Added `grant_revoked` to `ErrorBodyCode`
+    * Added `protected_resource_in_use` to `ErrorBodyCode`
+    * Added `duplicate_logout_uri` to `ErrorBodyCode`
+    * Added `invalid_logout_uri` to `ErrorBodyCode`
+    * Added `invalid_wildcard_logout_uri` to `ErrorBodyCode`
+    * Added `default_redirect_uri_required` to `ErrorBodyCode`
+    * Added `wildcard_default_redirect_uri_not_allowed` to `ErrorBodyCode`
+  * **data_integrations**:
+    * Added service `DataIntegrations`
+  * **[pipes](https://workos.com/docs/reference/pipes)**:
+    * Added `none` to `CustomProviderDefinitionAuthenticateVia`
+    * Added `none` to `UpdateCustomProviderDefinitionAuthenticateVia`
+    * Added `none` to `DataIntegrationCustomProviderAuthenticateVia`
+  * **[protected_resources](https://workos.com/docs/reference/protected-resource)**:
+    * Added endpoint `PUT /protected_resources/{id}/agent_blueprints/{agent_blueprint_id}`
+    * Added endpoint `DELETE /protected_resources/{id}/agent_blueprints/{agent_blueprint_id}`
+    * Added model `ProtectedResourcePermission`
+    * Added model `ProtectedResourcePermissionList`
+    * Added model `ProtectedResourcePermissionListListMetadata`
+    * Added model `ProtectedResourcesCreateRequestPermission`
+    * Added model `ProtectedResourcesLinkPermissionsRequest`
+    * Added model `ProtectedResourcesLinkPermissionsRequestPermission`
+    * Added model `ProtectedResourcesLinkPermissionRequest`
+    * Added `permissions` to `ProtectedResourcesCreateRequest`
+    * Added enum `ProtectedResourcePermissionKind`
+    * Added enum `ProtectedResourcesCreateRequestPermissionKind`
+    * Added enum `ProtectedResourcesLinkPermissionsRequestPermissionKind`
+    * Added enum `ProtectedResourcesLinkPermissionRequestKind`
+    * Added endpoint `GET /protected_resources/{id}/permissions`
+    * Added endpoint `POST /protected_resources/{id}/permissions`
+    * Added endpoint `PUT /protected_resources/{id}/permissions/{permission_slug}`
+    * Added endpoint `DELETE /protected_resources/{id}/permissions/{permission_slug}`
+    * Added model `ProtectedResourceList`
+    * Added model `ProtectedResourceListListMetadata`
+    * Added model `ProtectedResourcesCreateRequest`
+    * Added model `ProtectedResourcesUpdateRequest`
+    * Added enum `ProtectedResourcesCreateRequestKind`
+    * Added service `ProtectedResources`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Added model `InvalidLogoutUriErrorBody`
+    * Added model `InvalidWildcardLogoutUriErrorBody`
+    * Added model `LogoutUri`
+    * Added model `LogoutUrisCreateRequest`
+    * Added service `UserManagementLogoutUris`
+    * Added model `DefaultRedirectUriRequiredErrorBody`
+    * Added model `WildcardDefaultRedirectUriNotAllowedErrorBody`
+    * Added model `UpdateRedirectUri`
+    * Added endpoint `GET /user_management/redirect_uris/{id}`
+    * Added endpoint `PATCH /user_management/redirect_uris/{id}`
+  * **[vault](https://workos.com/docs/reference/vault)**:
+    * Added model `DeleteVaultKeyResponse`
+    * Added model `UpdateVaultKeyRequest`
+    * Added model `UpdateVaultKeyResponse`
+    * Added model `VaultKey`
+    * Added model `VaultKeyListResponse`
+    * Added model `VaultKeyMetadataRequest`
+    * Added model `VaultKeyMetadataResponse`
+    * Added model `VaultKeyRotation`
+    * Added model `VaultKeySummary`
+    * Added enum `VaultKeyProvider`
+    * Added enum `VaultKeySummaryProvider`
+    * Added endpoint `GET /vault/v1/keys`
+    * Added endpoint `PUT /vault/v1/keys/metadata`
+    * Added endpoint `GET /vault/v1/keys/{id}`
+    * Added endpoint `PUT /vault/v1/keys/{id}`
+    * Added endpoint `DELETE /vault/v1/keys/{id}`
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Added `agent.identity.deleted` to `CreateWebhookEndpointEvents`
+    * Added `agent.identity.merged` to `CreateWebhookEndpointEvents`
+    * Added `agent.identity.deleted` to `UpdateWebhookEndpointEvents`
+    * Added `agent.identity.merged` to `UpdateWebhookEndpointEvents`
+    * Added `protected_resource.created` to `CreateWebhookEndpointEvents`
+    * Added `protected_resource.deleted` to `CreateWebhookEndpointEvents`
+    * Added `protected_resource.updated` to `CreateWebhookEndpointEvents`
+    * Added `protected_resource.created` to `UpdateWebhookEndpointEvents`
+    * Added `protected_resource.deleted` to `UpdateWebhookEndpointEvents`
+    * Added `protected_resource.updated` to `UpdateWebhookEndpointEvents`
+
+  **Fixes**
+  * **[agents](https://workos.com/docs/reference/agents)**:
+    * Changed the type of `ClaimViewResponse.user_code`
+  * **[events](https://workos.com/docs/reference/events)**:
+    * Updated model `EventSchema`
+  * **[protected_resources](https://workos.com/docs/reference/protected-resource)**:
+    * Changed errors for endpoint `DELETE /protected_resources/{id}`
+  * **[sso](https://workos.com/docs/reference/sso)**:
+    * Updated endpoint `GET /sso/authorize`
+    * Updated endpoint `GET /sso/logout`
+    * Updated endpoint `GET /sso/profile`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Updated model `AuthorizationCodeSessionAuthenticateRequest`
+    * Updated model `RefreshTokenSessionAuthenticateRequest`
+    * Updated model `DeviceCodeSessionAuthenticateRequest`
+    * Updated endpoint `GET /sso/jwks/{clientId}`
+    * Updated endpoint `GET /user_management/authorize`
+    * Updated endpoint `POST /user_management/authorize/device`
+    * Updated endpoint `GET /user_management/sessions/logout`
+
+* [#478](https://github.com/workos/workos-kotlin/pull/478) feat(generated)!: regenerate from spec (2 changes)
+
+  **⚠️ Breaking**
+
+  The [v8 migration guide](https://github.com/workos/workos-kotlin/blob/main/docs/V8_MIGRATION_GUIDE.md) shows how to update your code for each change.
+
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Changed the type of `WebhookEndpoint.secret` from `String` to `String?`
+  * **[authorization](https://workos.com/docs/reference/fga)**:
+    * Changed the return type of `removeOrganizationRolePermission` from `Unit` to `Role`
+  * **[vault](https://workos.com/docs/reference/vault)**:
+    * Changed the return type of `deleteKv` from `Unit` to `DeleteObjectResponse`
+
+  **Features**
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added `insufficient_scope` to `ErrorBodyCode`
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Added model `InsufficientScopeErrorBodyWithRequiredScope`
+    * Made `WebhookEndpoint.secret` optional
+    * Changed errors for endpoint `POST /webhook_endpoints`
+    * Changed errors for endpoint `PATCH /webhook_endpoints/{id}`
+
+* [#483](https://github.com/workos/workos-kotlin/pull/483) feat(generated)!: regenerate from spec (4 changes)
+
+  **Features**
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added `deprecated_events` to `ErrorBodyCode`
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Added model `DeprecatedEventsErrorBody`
+
+  **Fixes**
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Changed errors for endpoint `POST /webhook_endpoints`
+    * Changed errors for endpoint `PATCH /webhook_endpoints/{id}`
 
 ## [7.7.0](https://github.com/workos/workos-kotlin/compare/v7.6.0...v7.7.0) (2026-11-13)
 
