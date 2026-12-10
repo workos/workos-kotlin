@@ -5,6 +5,7 @@ The WorkOS Kotlin library provides convenient access to the WorkOS API from appl
 ## Documentation
 
 See the [API Reference](https://workos.com/docs/reference/client-libraries) for Kotlin/Java usage examples.
+See the [v8 migration guide](./docs/V8_MIGRATION_GUIDE.md) when upgrading from version 7.
 See the [v5 migration guide](./docs/V5_MIGRATION_GUIDE.md) when upgrading from the pre-generated SDK surface.
 
 ## Installation
@@ -344,7 +345,6 @@ Once constructed, every WorkOS API surface is available as a property on the `Wo
 
 - `workos.connect`
 - `workos.pipes`
-- `workos.pipesProvider`
 - `workos.widgets`
 - `workos.apiKeys`
 - `workos.adminPortal`
