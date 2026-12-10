@@ -20,16 +20,40 @@ defaults:
 # and a provider release are both pending, merge the SDK's release PR first,
 # so the SDK version the provider needs is already on Maven Central. Each
 # provider job checks that before it publishes and fails if it is not there.
+#
+# Each job builds the files that it publishes and attests them before the
+# publish step. If the attestation fails, the job stops and Maven Central gets
+# nothing. The publish step uploads the same files from the build directory,
+# and the last step makes sure that Gradle did not build them again. GitHub
+# keeps the attestation; Maven Central does not keep it or show it. To verify
+# a file from Maven Central:
+#
+#   gh attestation verify workos-<version>.jar --repo workos/workos-kotlin
 jobs:
   test:
     name: Publish to Maven
     if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Run Tests
         run: |
           ./gradlew :test --info
+
+      # The publish step uploads these files from the build directory.
+      - name: Build the release files
+        run: |
+          ./gradlew :jar :sourcesJar :dokkaJavadocJar :generatePomFileForMavenPublication :generateMetadataFileForMavenPublication --no-configuration-cache -Prelease
+          ./script/release-files collect . "$RUNNER_TEMP/release-files"
+
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/release-files/*
 
       - name: Decode signing key
         env:
@@ -52,10 +76,17 @@ jobs:
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_PASSWORD }}
         run: ./gradlew :publishAndReleaseToMavenCentral --no-configuration-cache -Prelease
 
+      - name: Verify that Maven Central got the attested files
+        run: ./script/release-files verify . "$RUNNER_TEMP/release-files"
+
   publish-workload-identity-github-actions:
     name: Publish workos-workload-identity-github-actions to Maven
     if: startsWith(github.event.release.tag_name, 'workos-workload-identity-github-actions-v')
     runs-on: ubuntu-latest
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       # This job cannot wait for the SDK's publish job, which is a different
@@ -68,6 +99,17 @@ jobs:
       - name: Run Tests
         run: |
           ./gradlew :workload-identity-github-actions:test --info
+
+      # The publish step uploads these files from the build directory.
+      - name: Build the release files
+        run: |
+          ./gradlew :workload-identity-github-actions:jar :workload-identity-github-actions:sourcesJar :workload-identity-github-actions:dokkaJavadocJar :workload-identity-github-actions:generatePomFileForMavenPublication :workload-identity-github-actions:generateMetadataFileForMavenPublication --no-configuration-cache -Prelease
+          ./script/release-files collect workload-identity-github-actions "$RUNNER_TEMP/release-files"
+
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/release-files/*
 
       - name: Decode signing key
         env:
@@ -90,10 +132,17 @@ jobs:
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_PASSWORD }}
         run: ./gradlew :workload-identity-github-actions:publishAndReleaseToMavenCentral --no-configuration-cache -Prelease
 
+      - name: Verify that Maven Central got the attested files
+        run: ./script/release-files verify workload-identity-github-actions "$RUNNER_TEMP/release-files"
+
   publish-workload-identity-gcp:
     name: Publish workos-workload-identity-gcp to Maven
     if: startsWith(github.event.release.tag_name, 'workos-workload-identity-gcp-v')
     runs-on: ubuntu-latest
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       # This job cannot wait for the SDK's publish job, which is a different
@@ -106,6 +155,17 @@ jobs:
       - name: Run Tests
         run: |
           ./gradlew :workload-identity-gcp:test --info
+
+      # The publish step uploads these files from the build directory.
+      - name: Build the release files
+        run: |
+          ./gradlew :workload-identity-gcp:jar :workload-identity-gcp:sourcesJar :workload-identity-gcp:dokkaJavadocJar :workload-identity-gcp:generatePomFileForMavenPublication :workload-identity-gcp:generateMetadataFileForMavenPublication --no-configuration-cache -Prelease
+          ./script/release-files collect workload-identity-gcp "$RUNNER_TEMP/release-files"
+
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/release-files/*
 
       - name: Decode signing key
         env:
@@ -128,10 +188,17 @@ jobs:
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_PASSWORD }}
         run: ./gradlew :workload-identity-gcp:publishAndReleaseToMavenCentral --no-configuration-cache -Prelease
 
+      - name: Verify that Maven Central got the attested files
+        run: ./script/release-files verify workload-identity-gcp "$RUNNER_TEMP/release-files"
+
   publish-workload-identity-aws:
     name: Publish workos-workload-identity-aws to Maven
     if: startsWith(github.event.release.tag_name, 'workos-workload-identity-aws-v')
     runs-on: ubuntu-latest
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       # This job cannot wait for the SDK's publish job, which is a different
@@ -144,6 +211,17 @@ jobs:
       - name: Run Tests
         run: |
           ./gradlew :workload-identity-aws:test --info
+
+      # The publish step uploads these files from the build directory.
+      - name: Build the release files
+        run: |
+          ./gradlew :workload-identity-aws:jar :workload-identity-aws:sourcesJar :workload-identity-aws:dokkaJavadocJar :workload-identity-aws:generatePomFileForMavenPublication :workload-identity-aws:generateMetadataFileForMavenPublication --no-configuration-cache -Prelease
+          ./script/release-files collect workload-identity-aws "$RUNNER_TEMP/release-files"
+
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/release-files/*
 
       - name: Decode signing key
         env:
@@ -165,3 +243,6 @@ jobs:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_USER_NAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_PASSWORD }}
         run: ./gradlew :workload-identity-aws:publishAndReleaseToMavenCentral --no-configuration-cache -Prelease
+
+      - name: Verify that Maven Central got the attested files
+        run: ./script/release-files verify workload-identity-aws "$RUNNER_TEMP/release-files"

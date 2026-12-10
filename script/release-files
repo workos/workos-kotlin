@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Usage: script/release-files collect <project directory> <output directory>
+#        script/release-files verify  <project directory> <output directory>
+#
+# Collects, or verifies, the files that one Gradle project publishes to Maven
+# Central: the jar, the sources jar, the javadoc jar, the POM, and the Gradle
+# module file.
+#
+# `collect` copies those files from the build directory of the project to the
+# output directory. Each copy gets the name that the file has on Maven
+# Central, so the names in a build provenance attestation agree with the names
+# that a consumer sees. Build the files with Gradle before this command.
+#
+# `verify` compares each copy with the file in the build directory. Use it
+# after the publish task. The publish task uploads the files from the build
+# directory. If Gradle built a file again, the copy and the file are
+# different, and Maven Central did not get the attested file.
+set -euo pipefail
+
+usage() {
+  sed -n '2,3p' "$0" | sed 's/^# //' >&2
+  exit 2
+}
+
+[ "$#" -eq 3 ] || usage
+mode="$1"
+project_dir="$2"
+out_dir="$3"
+
+publication_dir="$project_dir/build/publications/maven"
+libs_dir="$project_dir/build/libs"
+pom="$publication_dir/pom-default.xml"
+module="$publication_dir/module.json"
+
+for file in "$pom" "$module"; do
+  if [ ! -f "$file" ]; then
+    echo "error: $file is not there; build the release files with Gradle first" >&2
+    exit 1
+  fi
+done
+
+# In a POM from Gradle, the first <artifactId> and the first <version> are
+# those of the project. The dependencies come after them.
+artifact_id="$(sed -n 's:.*<artifactId>\(.*\)</artifactId>.*:\1:p' "$pom" | head -n 1)"
+version="$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$pom" | head -n 1)"
+if [ -z "$artifact_id" ] || [ -z "$version" ]; then
+  echo "error: could not read the artifact ID and the version from $pom" >&2
+  exit 1
+fi
+
+# Finds the one jar in build/libs that has the release version and the given
+# classifier. A jar from a build without -Prelease has -SNAPSHOT in its name
+# and does not match.
+find_jar() {
+  local classifier="$1"
+  local matches=()
+  local candidate
+  for candidate in "$libs_dir"/*-"$version$classifier".jar; do
+    [ -f "$candidate" ] && matches+=("$candidate")
+  done
+  if [ "${#matches[@]}" -ne 1 ]; then
+    echo "error: expected one *-$version$classifier.jar in $libs_dir, found ${#matches[@]}" >&2
+    exit 1
+  fi
+  echo "${matches[0]}"
+}
+
+main_jar="$(find_jar "")"
+sources_jar="$(find_jar "-sources")"
+javadoc_jar="$(find_jar "-javadoc")"
+
+sources=("$main_jar" "$sources_jar" "$javadoc_jar" "$pom" "$module")
+names=(
+  "$artifact_id-$version.jar"
+  "$artifact_id-$version-sources.jar"
+  "$artifact_id-$version-javadoc.jar"
+  "$artifact_id-$version.pom"
+  "$artifact_id-$version.module"
+)
+
+case "$mode" in
+  collect)
+    if [ -e "$out_dir" ] && [ -n "$(ls -A "$out_dir")" ]; then
+      echo "error: $out_dir is not empty" >&2
+      exit 1
+    fi
+    mkdir -p "$out_dir"
+    for i in "${!sources[@]}"; do
+      cp "${sources[$i]}" "$out_dir/${names[$i]}"
+    done
+    (cd "$out_dir" && sha256sum "${names[@]}")
+    ;;
+  verify)
+    failed=0
+    for i in "${!sources[@]}"; do
+      if cmp -s "${sources[$i]}" "$out_dir/${names[$i]}"; then
+        echo "ok: ${names[$i]}"
+      else
+        echo "error: ${names[$i]} is different from ${sources[$i]}" >&2
+        failed=1
+      fi
+    done
+    if [ "$failed" -ne 0 ]; then
+      echo "error: Maven Central did not get the attested files" >&2
+      exit 1
+    fi
+    ;;
+  *)
+    usage
+    ;;
+esac
