@@ -15,7 +15,7 @@ plugins {
 }
 
 group = "com.workos"
-version = "0.0.0" // x-release-please-version
+version = "0.1.0" // x-release-please-version
 
 if (!project.hasProperty("release")) {
   version = "$version-SNAPSHOT"
