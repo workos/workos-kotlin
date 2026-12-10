@@ -2,7 +2,6 @@ import org.jetbrains.dokka.gradle.formats.DokkaFormatPlugin
 import org.jetbrains.dokka.gradle.internal.InternalDokkaGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion
-import java.util.Properties
 
 group = "com.workos"
 version = "7.7.0" // x-release-please-version
@@ -73,15 +72,19 @@ sourceSets {
   }
 }
 
+// The file has one line and no timestamp. `Properties.store` writes the
+// current time as a comment, which made a different jar on each Gradle run.
+// The release workflow attests the jar in one Gradle run and publishes it in
+// the next run, so the jar must stay the same between the two.
 tasks.register("generateVersionProperties") {
+  val versionString = version.toString()
+  val propertiesFile = generatedVersionDir.map { it.file("version.properties") }
+  inputs.property("version", versionString)
+  outputs.file(propertiesFile)
   doLast {
-    val propertiesFile = generatedVersionDir.get().file("version.properties").asFile
-    propertiesFile.parentFile.mkdirs()
-    val properties = Properties()
-    properties.setProperty("version", "$version")
-    propertiesFile.outputStream().use { out ->
-      properties.store(out, null)
-    }
+    val file = propertiesFile.get().asFile
+    file.parentFile.mkdirs()
+    file.writeText("version=$versionString\n")
   }
 }
 
