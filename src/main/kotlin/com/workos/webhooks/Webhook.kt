@@ -11,7 +11,7 @@ import com.workos.common.json.ObjectMapperFactory
 import com.workos.models.WorkOSEvent
 import java.security.MessageDigest
 import java.security.SignatureException
-import java.time.Instant
+import java.time.Clock
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.jvm.Throws
@@ -22,12 +22,16 @@ import kotlin.jvm.Throws
  * This class is independent of [com.workos.WorkOS] — a webhook handler typically
  * does not have an API key and only needs to validate incoming signatures.
  *
- * @constructor accepts an [ObjectMapper]; the default is the shared SDK mapper.
+ * @constructor accepts an [ObjectMapper], the default being the shared SDK mapper,
+ * and the [Clock] the timestamp tolerance is judged against, the default being
+ * the system clock. Pass your application's own clock when it injects one (a
+ * fixed clock in tests, or one shared source of time across a service).
  */
 class Webhook
   @JvmOverloads
   constructor(
-    private val objectMapper: ObjectMapper = ObjectMapperFactory.default
+    private val objectMapper: ObjectMapper = ObjectMapperFactory.default,
+    private val clock: Clock = Clock.systemUTC()
   ) {
     /**
      * Validate the `WorkOS-Signature` header against [payload] and return the
@@ -98,7 +102,7 @@ class Webhook
       val (timestamp, signatureHash) = parseSignatureHeader(signatureHeader, setOf("v1", "s"))
 
       val timestampMs = timestamp.toLongOrNull() ?: throw SignatureException("Timestamp is not a valid long value")
-      if (kotlin.math.abs(Instant.now().toEpochMilli() - timestampMs) > toleranceMillis) {
+      if (kotlin.math.abs(clock.millis() - timestampMs) > toleranceMillis) {
         throw SignatureException("Timestamp outside the tolerance zone")
       }
 

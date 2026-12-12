@@ -9,7 +9,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.security.SignatureException
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 
 class WebhookVerifierTest {
   private val webhooks = Webhook()
@@ -175,5 +177,21 @@ class WebhookVerifierTest {
     assertEquals("event_01", userCreated.id)
     assertEquals("user.created", userCreated.event)
     assertEquals("user_1", userCreated.data.id)
+  }
+
+  @Test
+  fun `tolerance is judged against the injected clock`() {
+    val signedAt = Instant.parse("2024-01-01T00:00:00Z")
+    val timestamp = signedAt.toEpochMilli().toString()
+    val signature = webhooks.createSignature(timestamp, payload, secret)
+    val header = "t=$timestamp, v1=$signature"
+
+    val atSigning = Webhook(clock = Clock.fixed(signedAt.plusSeconds(30), ZoneOffset.UTC))
+    atSigning.verifyHeader(payload, header, secret, 60_000)
+
+    val later = Webhook(clock = Clock.fixed(signedAt.plusSeconds(120), ZoneOffset.UTC))
+    assertThrows(SignatureException::class.java) {
+      later.verifyHeader(payload, header, secret, 60_000)
+    }
   }
 }
