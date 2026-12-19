@@ -12,6 +12,7 @@ enum class DirectoryType(
 ) {
   @JsonEnumDefaultValue
   Unknown("unknown"),
+  AuthentikScimV20("authentik scim v2.0"),
   AzureScimV20("azure scim v2.0"),
   Bamboohr("bamboohr"),
   BreatheHr("breathe hr"),

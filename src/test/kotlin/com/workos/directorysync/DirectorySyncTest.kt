@@ -29,7 +29,7 @@ class DirectorySyncTest : TestBase() {
       "/directories/sample-arg",
       200,
       "{\"object\": \"directory\", \"id\": \"sample\", \"organization_id\": \"sample\", \"external_key\": \"sample\", \"type\": " +
-        "\"azure scim v2.0\", \"state\": \"linked\", \"name\": \"sample\", \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": " +
+        "\"authentik scim v2.0\", \"state\": \"linked\", \"name\": \"sample\", \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": " +
         "\"2024-01-01T00:00:00Z\"}"
     )
     val result = api().get("sample-arg")
