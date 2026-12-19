@@ -32,16 +32,6 @@ class GeneratedModelRoundTripTest {
   }
 
   @Test
-  fun `AuditLogSchemaActorInput round-trips through Jackson`() {
-    val json = "{\"metadata\": {}}"
-    val parsed = mapper.readValue(json, AuditLogSchemaActorInput::class.java)
-    val reserialized = mapper.writeValueAsString(parsed)
-    val tree1 = mapper.readTree(json)
-    val tree2 = mapper.readTree(reserialized)
-    assertEquals(tree1, tree2)
-  }
-
-  @Test
   fun `SetRolePermissions round-trips through Jackson`() {
     val json = "{\"permissions\": []}"
     val parsed = mapper.readValue(json, SetRolePermissions::class.java)
@@ -232,6 +222,16 @@ class GeneratedModelRoundTripTest {
   }
 
   @Test
+  fun `AuditLogSchemaActorInput round-trips through Jackson`() {
+    val json = "{\"metadata\": {}}"
+    val parsed = mapper.readValue(json, AuditLogSchemaActorInput::class.java)
+    val reserialized = mapper.writeValueAsString(parsed)
+    val tree1 = mapper.readTree(json)
+    val tree2 = mapper.readTree(reserialized)
+    assertEquals(tree1, tree2)
+  }
+
+  @Test
   fun `ErrorBodyWithCode round-trips through Jackson`() {
     val json = "{\"code\": \"sample\", \"message\": \"sample\"}"
     val parsed = mapper.readValue(json, ErrorBodyWithCode::class.java)
@@ -275,26 +275,6 @@ class GeneratedModelRoundTripTest {
   fun `ErrorBodyWithCodeFieldError round-trips through Jackson`() {
     val json = "{\"code\": \"sample\", \"field\": \"sample\"}"
     val parsed = mapper.readValue(json, ErrorBodyWithCodeFieldError::class.java)
-    val reserialized = mapper.writeValueAsString(parsed)
-    val tree1 = mapper.readTree(json)
-    val tree2 = mapper.readTree(reserialized)
-    assertEquals(tree1, tree2)
-  }
-
-  @Test
-  fun `ErrorBodyWithCodeInstancePathError round-trips through Jackson`() {
-    val json = "{\"instancePath\": \"sample\"}"
-    val parsed = mapper.readValue(json, ErrorBodyWithCodeInstancePathError::class.java)
-    val reserialized = mapper.writeValueAsString(parsed)
-    val tree1 = mapper.readTree(json)
-    val tree2 = mapper.readTree(reserialized)
-    assertEquals(tree1, tree2)
-  }
-
-  @Test
-  fun `ErrorBodyWithErrorMessageList round-trips through Jackson`() {
-    val json = "{\"message\": [], \"error\": \"sample\"}"
-    val parsed = mapper.readValue(json, ErrorBodyWithErrorMessageList::class.java)
     val reserialized = mapper.writeValueAsString(parsed)
     val tree1 = mapper.readTree(json)
     val tree2 = mapper.readTree(reserialized)
@@ -385,6 +365,26 @@ class GeneratedModelRoundTripTest {
   fun `EmailCompletionRequiredErrorBodyWithEmailCompletionToken round-trips through Jackson`() {
     val json = "{\"code\": \"email_completion_required\", \"message\": \"sample\", \"email_completion_token\": \"sample\"}"
     val parsed = mapper.readValue(json, EmailCompletionRequiredErrorBodyWithEmailCompletionToken::class.java)
+    val reserialized = mapper.writeValueAsString(parsed)
+    val tree1 = mapper.readTree(json)
+    val tree2 = mapper.readTree(reserialized)
+    assertEquals(tree1, tree2)
+  }
+
+  @Test
+  fun `ErrorBodyWithErrorMessageList round-trips through Jackson`() {
+    val json = "{\"message\": [], \"error\": \"sample\"}"
+    val parsed = mapper.readValue(json, ErrorBodyWithErrorMessageList::class.java)
+    val reserialized = mapper.writeValueAsString(parsed)
+    val tree1 = mapper.readTree(json)
+    val tree2 = mapper.readTree(reserialized)
+    assertEquals(tree1, tree2)
+  }
+
+  @Test
+  fun `ErrorBodyWithCodeInstancePathError round-trips through Jackson`() {
+    val json = "{\"instancePath\": \"sample\"}"
+    val parsed = mapper.readValue(json, ErrorBodyWithCodeInstancePathError::class.java)
     val reserialized = mapper.writeValueAsString(parsed)
     val tree1 = mapper.readTree(json)
     val tree2 = mapper.readTree(reserialized)
@@ -1484,16 +1484,6 @@ class GeneratedModelRoundTripTest {
   }
 
   @Test
-  fun `AuditLogEventCreateResponse round-trips through Jackson`() {
-    val json = "{\"success\": false}"
-    val parsed = mapper.readValue(json, AuditLogEventCreateResponse::class.java)
-    val reserialized = mapper.writeValueAsString(parsed)
-    val tree1 = mapper.readTree(json)
-    val tree2 = mapper.readTree(reserialized)
-    assertEquals(tree1, tree2)
-  }
-
-  @Test
   fun `AuditLogsRetention round-trips through Jackson`() {
     val json = "{\"retention_period_in_days\": null}"
     val parsed = mapper.readValue(json, AuditLogsRetention::class.java)
@@ -1625,18 +1615,6 @@ class GeneratedModelRoundTripTest {
         "\"sample\", \"target_type\": \"sample\", \"target_id\": \"sample\", \"value_type\": \"boolean\", \"value\": false, " +
         "\"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
     val parsed = mapper.readValue(json, FlagTargetWithValueType::class.java)
-    val reserialized = mapper.writeValueAsString(parsed)
-    val tree1 = mapper.readTree(json)
-    val tree2 = mapper.readTree(reserialized)
-    assertEquals(tree1, tree2)
-  }
-
-  @Test
-  fun `IssuerTrust round-trips through Jackson`() {
-    val json =
-      "{\"object\": \"issuer_trust\", \"id\": \"sample\", \"organization_id\": \"sample\", \"type\": \"claude\", \"issuer\": " +
-        "\"sample\", \"enabled\": false, \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
-    val parsed = mapper.readValue(json, IssuerTrust::class.java)
     val reserialized = mapper.writeValueAsString(parsed)
     val tree1 = mapper.readTree(json)
     val tree2 = mapper.readTree(reserialized)
@@ -1872,7 +1850,7 @@ class GeneratedModelRoundTripTest {
   @Test
   fun `ApplicationClientAccessDeniedData round-trips through Jackson`() {
     val json =
-      "{\"client_id\": \"sample\", \"client_name\": \"sample\", \"client_kind\": \"sample\", \"protected_resource_id\": \"sample\", " +
+      "{\"client_id\": \"sample\", \"client_name\": \"sample\", \"client_kind\": \"sample\", \"protected_resource_id\": null, " +
         "\"point\": \"sample\", \"allowed_clients\": \"sample\", \"reason\": \"sample\", \"known_client_family\": null}"
     val parsed = mapper.readValue(json, ApplicationClientAccessDeniedData::class.java)
     val reserialized = mapper.writeValueAsString(parsed)
@@ -2800,6 +2778,16 @@ class GeneratedModelRoundTripTest {
   }
 
   @Test
+  fun `AuditLogEventCreateResponse round-trips through Jackson`() {
+    val json = "{\"success\": false}"
+    val parsed = mapper.readValue(json, AuditLogEventCreateResponse::class.java)
+    val reserialized = mapper.writeValueAsString(parsed)
+    val tree1 = mapper.readTree(json)
+    val tree2 = mapper.readTree(reserialized)
+    assertEquals(tree1, tree2)
+  }
+
+  @Test
   fun `SsoAuthorizeUrlResponse round-trips through Jackson`() {
     val json = "{\"url\": \"sample\"}"
     val parsed = mapper.readValue(json, SsoAuthorizeUrlResponse::class.java)
@@ -2845,6 +2833,16 @@ class GeneratedModelRoundTripTest {
   fun `SsoTokenResponseOAuthToken round-trips through Jackson`() {
     val json = "{\"provider\": \"sample\", \"refresh_token\": \"sample\", \"access_token\": \"sample\", \"expires_at\": 0, \"scopes\": []}"
     val parsed = mapper.readValue(json, SsoTokenResponseOAuthToken::class.java)
+    val reserialized = mapper.writeValueAsString(parsed)
+    val tree1 = mapper.readTree(json)
+    val tree2 = mapper.readTree(reserialized)
+    assertEquals(tree1, tree2)
+  }
+
+  @Test
+  fun `AuditLogSchemaActor round-trips through Jackson`() {
+    val json = "{\"metadata\": {}}"
+    val parsed = mapper.readValue(json, AuditLogSchemaActor::class.java)
     val reserialized = mapper.writeValueAsString(parsed)
     val tree1 = mapper.readTree(json)
     val tree2 = mapper.readTree(reserialized)
@@ -3042,16 +3040,6 @@ class GeneratedModelRoundTripTest {
   }
 
   @Test
-  fun `AuditLogSchemaActor round-trips through Jackson`() {
-    val json = "{\"metadata\": {}}"
-    val parsed = mapper.readValue(json, AuditLogSchemaActor::class.java)
-    val reserialized = mapper.writeValueAsString(parsed)
-    val tree1 = mapper.readTree(json)
-    val tree2 = mapper.readTree(reserialized)
-    assertEquals(tree1, tree2)
-  }
-
-  @Test
   fun `AgentBlueprintInvocableBy round-trips through Jackson`() {
     val json = "{\"role_slugs\": [], \"organization_ids\": []}"
     val parsed = mapper.readValue(json, AgentBlueprintInvocableBy::class.java)
@@ -3181,16 +3169,6 @@ class GeneratedModelRoundTripTest {
   fun `FeatureFlagOwner round-trips through Jackson`() {
     val json = "{\"email\": \"sample\", \"first_name\": null, \"last_name\": null}"
     val parsed = mapper.readValue(json, FeatureFlagOwner::class.java)
-    val reserialized = mapper.writeValueAsString(parsed)
-    val tree1 = mapper.readTree(json)
-    val tree2 = mapper.readTree(reserialized)
-    assertEquals(tree1, tree2)
-  }
-
-  @Test
-  fun `IssuerTrustsCreateRequest round-trips through Jackson`() {
-    val json = "{\"type\": \"claude\", \"issuer\": \"sample\"}"
-    val parsed = mapper.readValue(json, IssuerTrustsCreateRequest::class.java)
     val reserialized = mapper.writeValueAsString(parsed)
     val tree1 = mapper.readTree(json)
     val tree2 = mapper.readTree(reserialized)

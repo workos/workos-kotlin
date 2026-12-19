@@ -3052,6 +3052,7 @@ class UserManagement(
    * @param after An object ID that defines your place in the list. When the ID is not present, you are at the end of the list. For example, if you make a list request and receive 100 objects, ending with `"obj_123"`, your subsequent call can include `after="obj_123"` to fetch a new batch of objects after `"obj_123"`.
    * @param limit Upper limit on the number of objects to return, between `1` and `100`.
    * @param order the order to return records in. See [PaginationOrder].
+   * @param organizationId The ID of the organization to filter authorized applications by. When provided, only applications the user authorized for that organization are returned.
    * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
    *
    * @return a [com.workos.common.http.Page] of results
@@ -3063,7 +3064,8 @@ class UserManagement(
     after: String? = null,
     limit: Int? = null,
     order: PaginationOrder? = null,
-    requestOptions: RequestOptions? = null
+    requestOptions: RequestOptions? = null,
+    organizationId: String? = null
   ): Page<AuthorizedConnectApplicationListData> {
     val itemType = object : TypeReference<AuthorizedConnectApplicationListData>() {}
     return workos.baseClient.requestPage(
@@ -3076,6 +3078,7 @@ class UserManagement(
     ) {
       limit?.let { add("limit" to it.toString()) }
       order?.let { add("order" to it.value) }
+      addIfNotNull("organization_id", organizationId)
     }
   }
 
@@ -3094,19 +3097,20 @@ class UserManagement(
     after: String? = null,
     limit: Int? = null,
     order: PaginationOrder? = null,
-    requestOptions: RequestOptions? = null
+    requestOptions: RequestOptions? = null,
+    organizationId: String? = null
   ): Page<AuthorizedConnectApplicationListData> =
     withContext(Dispatchers.IO) {
-      listAuthorizedApplications(userId, before, after, limit, order, requestOptions)
+      listAuthorizedApplications(userId, before, after, limit, order, requestOptions, organizationId)
     }
 
   /**
    * Delete an authorized application
    *
-   * Delete an existing Authorized Connect Application.
+   * Revoke an authorized Connect application for a user. Passing an authorized application ID (`authorized_connect_app_...`) revokes that authorization (along with any sibling authorizations sharing consent through the same OAuth resource template); passing an application ID or client ID revokes all authorizations for the user and application.
    *
    * @param userId The ID of the user.
-   * @param applicationId The ID or client ID of the application.
+   * @param applicationId The ID of the authorized application, or the ID or client ID of the application.
    * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
    */
   @JvmOverloads

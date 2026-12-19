@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.workos.types.DataIntegrationsListResponseDataConnectedAccountAuthMethod
 import com.workos.types.DataIntegrationsListResponseDataConnectedAccountConnectionRole
 import com.workos.types.DataIntegrationsListResponseDataConnectedAccountState
+import com.workos.types.DataIntegrationsListResponseDataConnectedAccountStateReason
 
 /** The user's compatibility [connected account](https://workos.com/docs/reference/pipes/connected-account) for this provider, or `null` when the compatibility slot is empty. This legacy field never selects a standard connection. */
 data class DataIntegrationsListResponseDataConnectedAccount(
@@ -84,7 +85,7 @@ data class DataIntegrationsListResponseDataConnectedAccount(
 
   /** Why WorkOS put the connection in its current `state`, or `null` when there is no WorkOS-recorded reason: */
   @JsonProperty("state_reason")
-  val stateReason: String? = null,
+  val stateReason: DataIntegrationsListResponseDataConnectedAccountStateReason? = null,
 
   /** Non-blocking warnings about an explicitly supplied label. Only writes return it, and only when another connection already uses the label; reads omit it. */
   @JsonProperty("warnings")

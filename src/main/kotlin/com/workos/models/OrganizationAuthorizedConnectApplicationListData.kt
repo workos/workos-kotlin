@@ -28,5 +28,9 @@ data class OrganizationAuthorizedConnectApplicationListData(
 
   /** The OAuth resource associated with the authorized connect application, if one was requested. */
   @JsonProperty("oauth_resource")
-  val oauthResource: String? = null
+  val oauthResource: String? = null,
+
+  /** The ID of the organization the user authorized the application for. */
+  @JsonProperty("organization_id")
+  val organizationId: String
 )

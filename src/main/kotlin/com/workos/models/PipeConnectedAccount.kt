@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.workos.types.PipeConnectedAccountAuthMethod
 import com.workos.types.PipeConnectedAccountConnectionRole
 import com.workos.types.PipeConnectedAccountState
+import com.workos.types.PipeConnectedAccountStateReason
 import java.time.OffsetDateTime
 
 /** PipeConnectedAccount model. */
@@ -74,7 +75,7 @@ data class PipeConnectedAccount(
   @JsonProperty("established_by_user_id")
   val establishedByUserId: String? = null,
 
-  /** Why WorkOS put the connected account in its current state, or null when there is no WorkOS-recorded reason. `establishing_member_membership_ended` means the member who established an organization-owned connection is no longer an active member. Additional values may be added. Historical events may omit this field. */
+  /** Why WorkOS put the connected account in its current state, or null when there is no WorkOS-recorded reason. `establishing_member_membership_ended` means the member who established an organization-owned connection is no longer an active member. `client_rejected` means the authorization server of an MCP server refused the OAuth client of the connection while refreshing it. Additional values may be added. Historical events may omit this field. */
   @JsonProperty("state_reason")
-  val stateReason: String? = null
+  val stateReason: PipeConnectedAccountStateReason? = null
 )

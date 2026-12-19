@@ -3,6 +3,7 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.workos.types.IssuerTrustType
 import java.time.OffsetDateTime
 
 /** IssuerTrust model. */
@@ -37,5 +38,5 @@ data class IssuerTrust(
 
   /** The type of issuer, which identifies who operates it. */
   @JsonProperty("type")
-  val type: String = "claude"
+  val type: IssuerTrustType
 )

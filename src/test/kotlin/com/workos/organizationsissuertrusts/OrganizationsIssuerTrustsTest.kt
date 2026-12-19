@@ -10,6 +10,7 @@ import com.workos.common.exceptions.NotFoundException
 import com.workos.common.exceptions.RateLimitException
 import com.workos.common.exceptions.UnauthorizedException
 import com.workos.test.TestBase
+import com.workos.types.IssuerTrustsCreateRequestType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -40,13 +41,18 @@ class OrganizationsIssuerTrustsTest : TestBase() {
       "{\"object\": \"issuer_trust\", \"id\": \"sample\", \"organization_id\": \"sample\", \"type\": \"claude\", \"issuer\": " +
         "\"sample\", \"enabled\": false, \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
     )
-    val result = api().create("sample-arg", "claude", "sample-arg")
+    val result =
+      api().create(
+        "sample-arg",
+        IssuerTrustsCreateRequestType.values().first { it != IssuerTrustsCreateRequestType.Unknown },
+        "sample-arg"
+      )
     assertNotNull(result)
     assertEquals("issuer_trust", result.objectType)
     assertEquals("sample", result.id)
     assertEquals("sample", result.organizationId)
-    assertEquals("claude", result.type)
     assertEquals("sample", result.issuer)
+    assertEquals(false, result.enabled)
     wireMockRule.verify(
       postRequestedFor(urlPathMatching("/organizations/sample-arg/issuer_trusts"))
         .withRequestBody(matchingJsonPath("\$.type"))
@@ -68,8 +74,8 @@ class OrganizationsIssuerTrustsTest : TestBase() {
     assertEquals("issuer_trust", result.objectType)
     assertEquals("sample", result.id)
     assertEquals("sample", result.organizationId)
-    assertEquals("claude", result.type)
     assertEquals("sample", result.issuer)
+    assertEquals(false, result.enabled)
   }
 
   @Test
@@ -86,8 +92,8 @@ class OrganizationsIssuerTrustsTest : TestBase() {
     assertEquals("issuer_trust", result.objectType)
     assertEquals("sample", result.id)
     assertEquals("sample", result.organizationId)
-    assertEquals("claude", result.type)
     assertEquals("sample", result.issuer)
+    assertEquals(false, result.enabled)
   }
 
   @Test

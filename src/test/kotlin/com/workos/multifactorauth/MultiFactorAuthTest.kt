@@ -43,8 +43,8 @@ class MultiFactorAuthTest : TestBase() {
       "POST",
       "/auth/factors/enroll",
       200,
-      "{\"object\": \"authentication_factor\", \"id\": \"sample\", \"type\": \"generic_otp\", \"created_at\": \"2024-01-01T00:00:00Z\"," +
-        " \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+      "{\"object\": \"authentication_factor\", \"id\": \"sample\", \"type\": \"generic_otp\", \"last_verified_at\": null, " +
+        "\"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
     )
     val result =
       api().enrollFactor(
@@ -65,8 +65,8 @@ class MultiFactorAuthTest : TestBase() {
       "GET",
       "/auth/factors/sample-arg",
       200,
-      "{\"object\": \"authentication_factor\", \"id\": \"sample\", \"type\": \"generic_otp\", \"created_at\": \"2024-01-01T00:00:00Z\"," +
-        " \"updated_at\": \"2024-01-01T00:00:00Z\"}"
+      "{\"object\": \"authentication_factor\", \"id\": \"sample\", \"type\": \"generic_otp\", \"last_verified_at\": null, " +
+        "\"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}"
     )
     val result = api().getFactor("sample-arg")
     assertNotNull(result)
@@ -115,9 +115,9 @@ class MultiFactorAuthTest : TestBase() {
       "/user_management/users/sample-arg/auth_factors",
       200,
       "{\"authentication_factor\": {\"object\": \"authentication_factor\", \"id\": \"sample\", \"type\": \"generic_otp\", " +
-        "\"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}, \"authentication_challenge\": {\"object\": " +
-        "\"authentication_challenge\", \"id\": \"sample\", \"authentication_factor_id\": \"sample\", \"created_at\": " +
-        "\"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}}"
+        "\"last_verified_at\": null, \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}, " +
+        "\"authentication_challenge\": {\"object\": \"authentication_challenge\", \"id\": \"sample\", \"authentication_factor_id\": " +
+        "\"sample\", \"created_at\": \"2024-01-01T00:00:00Z\", \"updated_at\": \"2024-01-01T00:00:00Z\"}}"
     )
     val result = api().createUserAuthFactor("sample-arg", "totp")
     assertNotNull(result)

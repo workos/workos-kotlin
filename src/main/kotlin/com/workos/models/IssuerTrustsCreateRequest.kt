@@ -3,6 +3,7 @@
 package com.workos.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.workos.types.IssuerTrustsCreateRequestType
 
 /** IssuerTrustsCreateRequest model. */
 data class IssuerTrustsCreateRequest(
@@ -10,7 +11,7 @@ data class IssuerTrustsCreateRequest(
   @JsonProperty("issuer")
   val issuer: String,
 
-  /** The type of issuer, which identifies who operates it. */
+  /** The type of issuer, which identifies who operates it. `openai` is accepted only when OpenAI-issued auth is enabled for your team. */
   @JsonProperty("type")
-  val type: String = "claude"
+  val type: IssuerTrustsCreateRequestType
 )

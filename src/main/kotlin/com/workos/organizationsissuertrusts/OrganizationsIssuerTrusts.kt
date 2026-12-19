@@ -11,6 +11,7 @@ import com.workos.common.http.encodePathSegment
 import com.workos.common.http.patchBodyOf
 import com.workos.models.IssuerTrust
 import com.workos.models.IssuerTrustList
+import com.workos.types.IssuerTrustType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -69,7 +70,7 @@ class OrganizationsIssuerTrusts(
    * Trust an issuer for an organization. WorkOS checks the issuer's OpenID configuration and that the organization has a verified domain. The trust is created disabled; enable it to start accepting ID-JAGs from the issuer.
    *
    * @param organizationId The ID of the organization.
-   * @param type The type of issuer, which identifies who operates it.
+   * @param type The type of issuer, which identifies who operates it. `openai` is accepted only when OpenAI-issued auth is enabled for your team.
    * @param issuer The issuer URL. WorkOS fetches the issuer's OpenID configuration to confirm it before creating the trust.
    * @param requestOptions per-request overrides (idempotency key, API key, headers, timeout)
    *
@@ -78,7 +79,7 @@ class OrganizationsIssuerTrusts(
   @JvmOverloads
   fun create(
     organizationId: String,
-    type: String,
+    type: IssuerTrustType,
     issuer: String,
     requestOptions: RequestOptions? = null
   ): IssuerTrust {
@@ -108,7 +109,7 @@ class OrganizationsIssuerTrusts(
   @JvmName("createSuspend")
   suspend fun createSuspend(
     organizationId: String,
-    type: String,
+    type: IssuerTrustType,
     issuer: String,
     requestOptions: RequestOptions? = null
   ): IssuerTrust =
