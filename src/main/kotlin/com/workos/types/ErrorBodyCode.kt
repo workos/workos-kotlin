@@ -142,6 +142,7 @@ enum class ErrorBodyCode(
   NameAlreadyInUse("name_already_in_use"),
   NoPendingEmailChange("no_pending_email_change"),
   NotClaudeIssuer("not_claude_issuer"),
+  NotOpenaiIssuer("not_openai_issuer"),
   OidcOptionsRequired("oidc_options_required"),
   OneTimeCodeExpired("one_time_code_expired"),
   OneTimeCodePreviouslyUsed("one_time_code_previously_used"),
