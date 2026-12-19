@@ -38,5 +38,9 @@ data class AuthenticationFactorEnrolled(
 
   /** TOTP-based authentication factor details. Includes enrollment secrets only available at creation time. */
   @JsonProperty("totp")
-  val totp: AuthenticationFactorEnrolledTotp? = null
+  val totp: AuthenticationFactorEnrolledTotp? = null,
+
+  /** The timestamp when the authentication factor was last verified, or `null` if it has never been verified. */
+  @JsonProperty("last_verified_at")
+  val lastVerifiedAt: OffsetDateTime?
 )

@@ -38,5 +38,9 @@ data class AuthenticationFactor(
 
   /** TOTP-based authentication factor details. */
   @JsonProperty("totp")
-  val totp: AuthenticationFactorTotp? = null
+  val totp: AuthenticationFactorTotp? = null,
+
+  /** The timestamp when the authentication factor was last verified, or `null` if it has never been verified. */
+  @JsonProperty("last_verified_at")
+  val lastVerifiedAt: OffsetDateTime?
 )
