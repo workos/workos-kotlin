@@ -18,11 +18,11 @@ data class ApplicationClientAccessDeniedData(
   @JsonProperty("client_kind")
   val clientKind: String,
 
-  /** The ID of the protected resource that refused the client. */
+  /** The ID of the protected resource that refused the client, or `null` when refused by the environment's trusted client list without a protected resource. */
   @JsonProperty("protected_resource_id")
-  val protectedResourceId: String,
+  val protectedResourceId: String?,
 
-  /** Where the client was refused: `authorize` for an authorization request, `authorization_code` for an authorization code exchange, and `jwt_bearer` or `claude_id_jag` for a token exchange. */
+  /** Where the client was refused: `authorize` for an authorization request, `authorization_code` for an authorization code exchange, and `jwt_bearer`, `claude_id_jag` or `openai_id_jag` for a token exchange. `claude_id_jag` is the exchange of an ID-JAG from a Claude issuer the organization trusts, and `openai_id_jag` of one from an OpenAI issuer. */
   @JsonProperty("point")
   val point: String,
 
