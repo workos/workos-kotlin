@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.workos.types.ConnectedAccountAuthMethod
 import com.workos.types.ConnectedAccountConnectionRole
 import com.workos.types.ConnectedAccountState
+import com.workos.types.ConnectedAccountStateReason
 
 /** ConnectedAccount model. */
 data class ConnectedAccount(
@@ -79,7 +80,7 @@ data class ConnectedAccount(
 
   /** Why WorkOS put the connection in its current `state`, or `null` when there is no WorkOS-recorded reason: */
   @JsonProperty("state_reason")
-  val stateReason: String? = null,
+  val stateReason: ConnectedAccountStateReason? = null,
 
   /** Non-blocking warnings about an explicitly supplied label. Only writes return it, and only when another connection already uses the label; reads omit it. */
   @JsonProperty("warnings")
