@@ -1,5 +1,33 @@
 # Changelog
 
+## [8.1.0](https://github.com/workos/workos-kotlin/compare/v8.0.0...v8.1.0) (2026-12-19)
+
+
+### Features
+
+* **directory_sync:** Add directory sync API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **events:** Add enum `IssuerTrustType` ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **events:** SDK surface change: Parameter "type" became required on "new IssuerTrust" ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **multi_factor_auth:** Add MFA API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **multi_factor_auth:** Change MFA API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **organizations:** Add organization API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **organizations:** Change organization API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **pipes:** Add Pipes API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **pipes:** Change Pipes API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **sso:** Add SSO API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **user_management:** SDK surface change: Required parameter "organizationId" added to "new AuthorizedConnectApplicationListData" ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **user_management:** Update user management API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **webhooks:** Add webhook API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+
+
+### Bug Fixes
+
+* **events:** Update events API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **organizations:** Update organization API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **pipes:** Update Pipes API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **user_management:** Update user management documentation ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+* **vault:** Update vault documentation ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+
 ## [8.0.0](https://github.com/workos/workos-kotlin/compare/v7.7.0...v8.0.0) (2026-12-10)
 
 ### ⚠ BREAKING CHANGES
