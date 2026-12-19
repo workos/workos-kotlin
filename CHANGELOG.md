@@ -2,31 +2,61 @@
 
 ## [8.1.0](https://github.com/workos/workos-kotlin/compare/v8.0.0...v8.1.0) (2026-12-19)
 
+* [#488](https://github.com/workos/workos-kotlin/pull/488) feat(generated)!: regenerate from spec (18 changes)
 
-### Features
+  **Features**
+  * **[directory_sync](https://workos.com/docs/reference/directory-sync)**:
+    * Added `authentik scim v2.0` to `DirectoryType`
+  * **[multi_factor_auth](https://workos.com/docs/reference/authkit/mfa)**:
+    * Added `last_verified_at` to MFA models
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Added `organization_id` to `OrganizationAuthorizedConnectApplicationListData`
+    * Added enum `IssuerTrustsCreateRequestType`
+    * Added `not_openai_issuer` to `ErrorBodyCode`
+  * **[events](https://workos.com/docs/reference/events)**:
+    * Added enum `IssuerTrustType`
+  * **[pipes](https://workos.com/docs/reference/pipes)**:
+    * Added enum `ConnectedAccountStateReason`
+    * Added enum `DataIntegrationsListResponseDataConnectedAccountStateReason`
+  * **[sso](https://workos.com/docs/reference/sso)**:
+    * Added `KeycloakOIDC` to `ConnectionType`
+    * Added `KeycloakOIDC` to `ProfileConnectionType`
+    * Added `KeycloakOIDC` to `ConnectionsConnectionType`
+    * Added `AuthentikOIDC` to `ConnectionType`
+    * Added `AuthentikOIDC` to `ProfileConnectionType`
+    * Added `AuthentikOIDC` to `ConnectionsConnectionType`
+    * Added `AuthentikSAML` to `ConnectionType`
+    * Added `AuthentikSAML` to `ProfileConnectionType`
+    * Added `AuthentikSAML` to `ConnectionsConnectionType`
+  * **[user_management](https://workos.com/docs/reference/authkit/user)**:
+    * Added `organization_id` to `AuthorizedConnectApplicationListData`
+    * Added parameter `UserManagementUsersAuthorizedApplications.list.organization_id`
+  * **[webhooks](https://workos.com/docs/reference/webhooks)**:
+    * Added `authentication_factor.created` to `CreateWebhookEndpointEvents`
+    * Added `authentication_factor.deleted` to `CreateWebhookEndpointEvents`
+    * Added `authentication_factor.verified` to `CreateWebhookEndpointEvents`
+    * Added `authentication_factor.created` to `UpdateWebhookEndpointEvents`
+    * Added `authentication_factor.deleted` to `UpdateWebhookEndpointEvents`
+    * Added `authentication_factor.verified` to `UpdateWebhookEndpointEvents`
 
-* **directory_sync:** Add directory sync API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **events:** Add enum `IssuerTrustType` ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **events:** SDK surface change: Parameter "type" became required on "new IssuerTrust" ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **multi_factor_auth:** Add MFA API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **multi_factor_auth:** Change MFA API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **organizations:** Add organization API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **organizations:** Change organization API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **pipes:** Add Pipes API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **pipes:** Change Pipes API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **sso:** Add SSO API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **user_management:** SDK surface change: Required parameter "organizationId" added to "new AuthorizedConnectApplicationListData" ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **user_management:** Update user management API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **webhooks:** Add webhook API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-
-
-### Bug Fixes
-
-* **events:** Update events API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **organizations:** Update organization API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **pipes:** Update Pipes API surface ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **user_management:** Update user management documentation ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
-* **vault:** Update vault documentation ([#488](https://github.com/workos/workos-kotlin/issues/488)) ([1c8cdbb](https://github.com/workos/workos-kotlin/commit/1c8cdbbbf239547b5664c33edfbf83d1def66cd0))
+  **Fixes**
+  * **[events](https://workos.com/docs/reference/events)**:
+    * Updated model `EventSchema`
+    * Changed the type of `IssuerTrust.type`
+  * **[organizations](https://workos.com/docs/reference/organization)**:
+    * Changed the type of `IssuerTrustsCreateRequest.type`
+  * **[pipes](https://workos.com/docs/reference/pipes)**:
+    * Changed the type of `ConnectedAccount.state_reason`
+    * Changed the type of `DataIntegrationsListResponseDataConnectedAccount.state_reason`
+    * Updated endpoint `GET /organizations/{organization_id}/connected_accounts/{slug}`
+    * Updated endpoint `POST /organizations/{organization_id}/connected_accounts/{slug}`
+    * Updated endpoint `PUT /organizations/{organization_id}/connected_accounts/{slug}`
+    * Updated endpoint `DELETE /organizations/{organization_id}/connected_accounts/{slug}`
+    * Updated endpoint `GET /organizations/{organization_id}/data_providers`
+  * **[vault](https://workos.com/docs/reference/vault)**:
+    * Updated the documentation of endpoint `POST /vault/v1/keys/data-key`
+    * Updated the documentation of endpoint `POST /vault/v1/keys/decrypt`
+    * Updated the documentation of endpoint `POST /vault/v1/keys/rekey`
 
 ## [8.0.0](https://github.com/workos/workos-kotlin/compare/v7.7.0...v8.0.0) (2026-12-10)
 
